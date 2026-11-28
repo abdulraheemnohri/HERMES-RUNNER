@@ -10,8 +10,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.abdulraheem.hermesrunner.agent.CapabilityRegistry
+import com.abdulraheem.hermesrunner.agent.HermesAgentController
 import com.abdulraheem.hermesrunner.runtime.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -32,6 +34,15 @@ private fun RunnerHome() {
     var report by remember(context) { mutableStateOf(RuntimeDiagnostics(context).inspect()) }
     val capabilities = remember { CapabilityRegistry().all() }
     val scope = rememberCoroutineScope()
+    val agentController = remember(runtime) {
+        HermesAgentController(HermesLauncher(runtime), RuntimeProcessSupervisor())
+    }
+    val conversation = remember { mutableStateListOf<String>() }
+    var prompt by remember { mutableStateOf("") }
+    var agentRunning by remember { mutableStateOf(false) }
+    DisposableEffect(agentController) {
+        onDispose { agentController.close() }
+    }
     var installing by remember { mutableStateOf(false) }
     var installMessage by remember { mutableStateOf("No verified Android runtime is installed.") }
     val configured = BuildConfig.RUNTIME_MANIFEST_URL.isNotBlank() &&
@@ -112,6 +123,79 @@ private fun RunnerHome() {
                     }
                 }
             }
+
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Hermes Agent chat", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        if (report.runtimeInstalled && report.hermesExecutablePresent)
+                            "Hermes CLI file detected. Android linker/runtime compatibility is still subject to device validation."
+                        else "Chat is locked until the signed runtime and Hermes CLI are installed.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    if (conversation.isEmpty()) {
+                        Text("Agent output will appear here.", style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        Column(
+                            Modifier.fillMaxWidth().heightIn(max = 280.dp)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            conversation.takeLast(100).forEach { line ->
+                                Text(line, fontFamily = FontFamily.Monospace,
+                                    style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = prompt,
+                        onValueChange = { prompt = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !agentRunning,
+                        label = { Text("Message Hermes") },
+                        placeholder = { Text("Ask the original Hermes Agent…") }
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            enabled = report.runtimeInstalled && report.hermesExecutablePresent &&
+                                !agentRunning && prompt.isNotBlank(),
+                            onClick = {
+                                val message = prompt.trim()
+                                prompt = ""
+                                conversation.add("> " + message)
+                                agentRunning = true
+                                try {
+                                    agentController.send(
+                                        prompt = message,
+                                        onOutput = { line ->
+                                            scope.launch { conversation.add(line) }
+                                        },
+                                        onFinished = { result ->
+                                            scope.launch {
+                                                conversation.add("[exit " + result.exitCode + "]")
+                                                agentRunning = false
+                                            }
+                                        }
+                                    )
+                                } catch (error: Exception) {
+                                    conversation.add("[launch blocked] " +
+                                        (error.message ?: error.javaClass.simpleName))
+                                    agentRunning = false
+                                }
+                            }
+                        ) { Text("Send") }
+                        if (agentRunning) {
+                            OutlinedButton(onClick = {
+                                agentController.cancel()
+                                conversation.add("[stop requested]")
+                                agentRunning = false
+                            }) { Text("Stop") }
+                            CircularProgressIndicator(modifier = Modifier.size(22.dp))
+                        }
+                    }
+                }
+            }
+
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Execution status", style = MaterialTheme.typography.titleMedium)
