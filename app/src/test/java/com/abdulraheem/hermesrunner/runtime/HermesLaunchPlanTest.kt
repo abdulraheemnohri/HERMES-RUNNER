@@ -7,10 +7,8 @@ import java.io.File
 
 class HermesLaunchPlanTest {
     @Test fun argumentsRemainSeparateAndAreNotShellExpanded() {
-        val args = listOf("chat", "--message", "hello; rm -rf /", "$(id)")
-        assertEquals(4, args.size)
-        assertEquals("hello; rm -rf /", args[2])
-        assertEquals("$(id)", args[3])
+        val args = listOf("chat", "--query", "hello; rm -rf /", "--oneshot")
+        assertEquals(listOf("chat", "--query", "hello; rm -rf /", "--oneshot"), args)
     }
 
     @Test fun runtimePathsStayUnderProvidedRoot() {

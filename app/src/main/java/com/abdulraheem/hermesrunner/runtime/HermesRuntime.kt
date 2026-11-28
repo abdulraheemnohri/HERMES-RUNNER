@@ -25,6 +25,15 @@ class HermesRuntime(context: Context) {
         put("PATH", listOf(File(root, "bin"), File(root, "usr/bin"))
             .filter { it.isDirectory }.joinToString(File.pathSeparator) +
             File.pathSeparator + System.getenv("PATH").orEmpty())
+        put("LD_LIBRARY_PATH", listOf(
+            File(root, "lib"),
+            File(root, "runtime-libs/lib"),
+            File(root, "tools/python/lib"),
+            File(root, "tools/node/lib")
+        ).filter { it.isDirectory }.joinToString(File.pathSeparator) +
+            File.pathSeparator + System.getenv("LD_LIBRARY_PATH").orEmpty())
+        put("HERMES_RUNTIME_DIR", File(root, "tools").absolutePath)
+        put("PYTHONNOUSERSITE", "1")
         put("HERMES_RUNNER", "1")
         put("HERMES_RUNNER_ABI", Build.SUPPORTED_ABIS.firstOrNull().orEmpty())
     }
