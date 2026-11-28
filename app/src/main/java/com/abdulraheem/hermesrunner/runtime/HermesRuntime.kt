@@ -51,7 +51,7 @@ class HermesRuntime(context: Context) {
     }.getOrNull()
 
     private fun resolveDeclared(relative: String?): File? {
-        if (relative.isNullOrBlank() || relative.startsWith("/") || '\\\\' in relative) return null
+        if (relative.isNullOrBlank() || relative.startsWith("/") || relative.contains(92.toChar())) return null
         val segments = relative.split("/")
         if (segments.any { it.isBlank() || it == "." || it == ".." }) return null
         val base = root.canonicalFile
