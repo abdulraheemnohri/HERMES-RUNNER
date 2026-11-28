@@ -4,7 +4,8 @@
 
 The Android application can create its private runtime/home/workspace directories,
 inspect device ABI and storage, verify a downloaded ZIP against a pinned SHA-256,
-extract it with traversal and size limits, and supervise a child process.
+extract it with traversal and size limits, supervise a child process, and verify
+detached RSA/SHA-256 signatures on release metadata.
 
 Those pieces are **not** an installable Hermes distribution by themselves.
 The repository does not currently publish a compatible Android/Bionic runtime
@@ -34,13 +35,14 @@ A production runtime release must publish:
 - Compatible native wheels and shared libraries for the selected Hermes extras
 - The original Hermes Agent source/package pinned to a full upstream commit
 - A versioned archive with a SHA-256 digest
-- A signed release manifest (signature verification must be implemented before
-  remote manifests are trusted)
+- A detached RSA/SHA-256 signed release manifest
 
-The app's `RuntimeArtifact` validates version, ABI, HTTPS URL, SHA-256 shape,
-and full upstream commit before the existing bounded installer is called.
-This is a contract layer, not a substitute for signature verification or a
-published payload.
+The app verifies the exact manifest bytes before parsing them, then validates
+the ABI, HTTPS archive URL, SHA-256 and full upstream commit. The archive
+installer checks the downloaded bytes against that digest before extraction.
+
+See [Signed runtime release protocol](SIGNED_RUNTIME_RELEASE.md) for the
+manifest schema, signing process and device validation checklist.
 
 ## Supported build
 

@@ -17,6 +17,8 @@ Termux application.
 - HTTPS runtime ZIP downloader with SHA-256 verification and bounded,
   traversal-safe extraction.
 - Runtime artifact contract for pinned ARM64 releases.
+- Detached RSA/SHA-256 signature verification for release manifests.
+- First-launch install coordinator that fails closed if no trusted release exists.
 - Process supervisor and Python compatibility probe.
 - Hermes CLI launch-plan builder and controller using upstream
   `chat --query ... --oneshot` arguments.
@@ -36,8 +38,9 @@ while a fix is in progress. That package targets Termux's fixed prefix and
 cannot safely be copied unchanged into a normal APK sandbox. The desktop
 Linux/glibc installer is also not an Android installer.
 
-See [Runtime distribution gate](docs/RUNTIME_DISTRIBUTION.md). We will only
-enable the Install button after a real ARM64 payload, signed manifest and
+See [Runtime distribution gate](docs/RUNTIME_DISTRIBUTION.md) and
+[Signed runtime release protocol](docs/SIGNED_RUNTIME_RELEASE.md). We will only
+enable installation after a real ARM64 payload, production signing key and
 physical-device execution test are available.
 
 ## Build
@@ -55,7 +58,7 @@ GitHub Actions publishes `hermes-runner-debug-apk` for each successful build.
 - No provider credentials in source control, task journals, process arguments
   or logs.
 - Provider secrets are encrypted using Android Keystore.
-- Runtime archives require reviewed SHA-256 pins and redistribution review.
+- Runtime archives require reviewed SHA-256 pins and signed release metadata.
 - Agent tools and Android adapters require explicit permission boundaries.
 - Core project is intended to remain free; voluntary donations can support
   development after a stable public release.

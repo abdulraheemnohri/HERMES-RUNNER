@@ -1,49 +1,33 @@
 # HERMES-RUNNER roadmap
 
-## Milestone 1 — Android foundation
-- [x] Native Android Gradle project and Compose host.
-- [x] Upstream runtime audit.
-- [ ] Physical ARM64 device build/install validation.
+## Completed host foundation
 
-## Milestone 2 — Runtime host primitives
-- [x] HTTPS download with SHA-256 pin and bounded ZIP extraction.
-- [x] Process supervisor and Python compatibility probe.
-- [x] App-private runtime/home/workspace/temp layout.
-- [x] Runtime diagnostics and Hermes CLI launch-plan builder.
-- [x] Android Keystore-backed provider-secret vault.
-- [ ] Device validation of these primitives.
+- [x] Native Android app scaffold and diagnostics.
+- [x] App-private runtime, home, workspace and temporary directories.
+- [x] Bounded HTTPS ZIP installer with SHA-256 verification.
+- [x] ARM64 artifact contract and upstream commit pin.
+- [x] Python runtime probe.
+- [x] Hermes CLI launch controller and process supervisor.
+- [x] Encrypted provider secret vault.
+- [x] Task journal and capability registry.
+- [x] Detached signature verification for runtime metadata.
+- [x] First-launch install coordinator with fail-closed behavior.
 
-## Milestone 3 — Agent orchestration foundations
-- [x] Bounded atomic task journal.
-- [x] Conservative capability registry.
-- [x] CLI controller using ProcessBuilder argument arrays.
-- [x] Provider credential adapter using SecretVault.
-- [x] Capability status surfaced in native dashboard.
-- [ ] Verify upstream CLI argument contract against pinned source.
-- [ ] Persist task transitions and wire queue UI to live process events.
+## Runtime distribution work still required
 
-## Milestone 4 — Actual CPython and Hermes
-- [ ] Select redistributable Android/Bionic CPython artifact and pin provenance.
-- [ ] Validate ELF interpreter, shared-library closure and linker namespace.
-- [ ] Install Python runtime into app-private storage.
-- [ ] Verify Python 3.11–3.14 and required stdlib/native modules on-device.
-- [ ] Pin upstream Hermes commit and inspect Android dependency closure.
-- [ ] Install upstream Hermes and launch actual CLI on ARM64 hardware.
+- [ ] Build Android/Bionic-compatible ARM64 CPython and native dependencies.
+- [ ] Build or adapt Node.js and uv for app-private runtime layout.
+- [ ] Package original Hermes Agent at a pinned upstream commit.
+- [ ] Validate ELF linkage and child-process execution on Pixel 6.
+- [ ] Generate and securely store production manifest signing key.
+- [ ] Publish signed manifest and runtime archive.
+- [ ] Configure release metadata in the app.
+- [ ] Add install progress, retry and resume UI.
+- [ ] Run Hermes CLI smoke test on physical hardware.
 
-## Milestone 5 — Agent features
-- [ ] Session persistence and streaming chat UI.
-- [ ] Provider configuration UI and upstream config integration.
-- [ ] Skills, MCP, memory and Node-dependent capability adapters.
-- [ ] Foreground service, notifications, crash recovery and task cancellation.
+## Release policy
 
-## Milestone 6 — Android adapters and release
-- [ ] Permission-gated storage, share sheet, notifications and intents.
-- [ ] Voice input/output and optional wake-word pipeline.
-- [ ] Gateway and scheduler after lifecycle/security review.
-- [ ] Backup/restore and runtime update/rollback.
-- [ ] ARM64 instrumentation tests, APK/AAB build and release signing.
-- [ ] Privacy, compatibility, licensing and donation documentation.
-
-## Release gate
-
-A feature is complete only when implementation, tests and device evidence exist.
+A debug APK is not called a working Hermes Agent release until all runtime
+distribution gates above have passed. Never substitute a cloud chatbot,
+external Termux launch, or unverified package for the original local Hermes
+Agent runtime.
