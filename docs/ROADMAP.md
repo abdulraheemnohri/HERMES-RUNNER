@@ -15,7 +15,8 @@
 - [x] Bound download size, expanded size, and archive entry count.
 - [x] Reject archive path traversal and stage installation before activation.
 - [x] Add a single-process supervisor with output capture and stop support.
-- [x] Add unit tests for URL, digest, and version validation.
+- [x] Add Python runtime probe for version, stdlib imports, child process, and ABI.
+- [x] Document runtime payload contract and device acceptance procedure.
 - [ ] Run Gradle tests and Android instrumentation on a real device.
 - [ ] Select and verify an actual Android/Bionic CPython payload.
 
@@ -23,7 +24,7 @@
 
 - [ ] Select a redistributable Android/Bionic CPython runtime and document provenance.
 - [ ] Install runtime files into app-private storage with integrity verification.
-- [ ] Verify Python imports, subprocesses, signals, and process cleanup.
+- [ ] Verify Python imports, subprocesses, signals, and process cleanup on-device.
 - [ ] Pin an upstream Hermes release/commit.
 - [ ] Inspect the complete dependency and native-extension closure for Android.
 - [ ] Install Hermes into the embedded environment and launch the real CLI.
