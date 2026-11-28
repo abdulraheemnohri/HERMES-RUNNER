@@ -19,8 +19,8 @@ jobs:
           python-version: "3.12"
       - name: Runtime bundle validator tests
         run: python -m unittest discover -s tools/tests -v
-      - name: Validator syntax check
-        run: python -m py_compile tools/validate_runtime_bundle.py
+      - name: Python tool syntax checks
+        run: python -m py_compile tools/validate_runtime_bundle.py tools/audit_runtime_elf.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
