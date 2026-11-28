@@ -1,47 +1,57 @@
 # HERMES-RUNNER
 
-**A native Android host for the upstream NousResearch Hermes Agent.**
+Native Android host for the actual [NousResearch Hermes Agent](https://github.com/NousResearch/hermes-agent).
 
-HERMES-RUNNER is intended to package and supervise Hermes inside an Android application. The goal is a self-contained app-managed runtime: no separately installed Termux app, no root, no Docker, and no remote server required for the local runtime.
+## Goal
 
-> **Development status: Milestone 1 — Android project foundation and runtime feasibility audit.** The current app is a development scaffold. It does not yet bundle or execute Hermes.
+Run upstream Hermes inside an app-managed Android environment without a
+separately installed Termux app, root, Docker or a remote Linux server for the
+default local runtime.
 
-## Project principles
+## Current implementation
 
-- Integrate the real upstream [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent); do not replace it with a mock chatbot.
-- Keep runtime files in app-private storage and supervise child processes from the Android host.
-- Treat upstream desktop/Termux support as evidence, not proof of compatibility with an ordinary Android APK.
-- Verify every native dependency and feature on ARM64 Android before declaring it supported.
-- Use explicit permissions, Android Keystore for secrets, and clear user approval for powerful tools.
-- Keep the core free; donations are optional and never gate functionality.
+- Kotlin + Jetpack Compose Android host (min SDK 26).
+- App-private runtime, home, workspace and temporary directories.
+- HTTPS + pinned SHA-256 runtime payload installer with bounded extraction.
+- Process supervisor and Python compatibility probe.
+- Runtime diagnostics and Hermes CLI launch-plan builder.
+- Android Keystore-backed encrypted provider-secret storage.
+- GitHub Actions Android build workflow.
 
-## Repository layout
+## Important: not yet a working Hermes distribution
 
-- `app/` — native Kotlin + Jetpack Compose application.
-- `docs/ANDROID_RUNTIME_AUDIT.md` — upstream compatibility findings and architecture decision.
-- `docs/ROADMAP.md` — milestones and acceptance criteria.
+This repository does not yet contain a compatible embedded CPython payload,
+Node.js runtime, Hermes Python package, or verified Android wheel/native-library
+set. The launch-plan builder refuses to launch when the runtime or Hermes CLI
+is missing. Runtime infrastructure is not proof that Hermes is already running.
+
+Upstream Hermes documents Android support through its Termux aarch64 package.
+That package is assembled for Termux's prefix and environment. This project is
+validating a distinct app-private APK runtime and will not blindly unpack
+Termux .deb files into an application sandbox.
 
 ## Build
 
-Requirements: Android Studio (current stable), JDK 17, Android SDK Platform 35, and Android SDK Build Tools 35.x.
-
-Open this repository in Android Studio and sync the Gradle project, or build from a machine with Gradle 8.11.1 installed:
+Open in Android Studio with JDK 17 and Android SDK 35, or run:
 
 ```bash
-gradle :app:assembleDebug
-gradle :app:testDebugUnitTest
+gradle :app:testDebugUnitTest :app:assembleDebug
 ```
 
-Install the debug APK:
+## Target device
 
-```bash
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-```
+Designed to prioritize arm64-v8a Android devices and modest RAM. Runtime size
+and supported features will be published only after physical device tests.
+Background execution is subject to Android OS restrictions.
 
-## Upstream
+## Security
 
-Hermes Agent is maintained by Nous Research and is licensed under MIT. HERMES-RUNNER is an independent Android host/integration project, not an official Nous Research product. See [NOTICE.md](NOTICE.md) and preserve upstream notices for any source or binary redistribution.
+- No API credentials in source control or process command-line arguments.
+- Provider secrets are encrypted using Android Keystore.
+- Runtime payloads require a reviewed SHA-256 pin.
+- Agent tools and Android adapters will require explicit permission boundaries.
 
-## Current limitations
+## Donations
 
-The scaffold displays runtime status only. Python/Node payload installation, Hermes checkout, process launch, chat streaming, tools, gateway, and model/provider setup are not implemented yet. Do not treat the scaffold as a working Hermes runtime.
+Core project is intended to remain free. Voluntary donation links can be added
+after a stable public release; no paid subscription is required for core local use.

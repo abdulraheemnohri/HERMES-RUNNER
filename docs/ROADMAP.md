@@ -1,58 +1,44 @@
 # HERMES-RUNNER roadmap
 
-## Milestone 1 — Android foundation and runtime audit
-
-- [x] Create native Android Gradle project.
-- [x] Add a minimal Compose runtime-status screen.
-- [x] Inspect upstream Python version constraints and Termux packaging strategy.
-- [x] Record why the upstream desktop installer is not suitable for Android.
-- [ ] Build and install the scaffold on a physical ARM64 Android device.
+## Milestone 1 — Android foundation
+- [x] Native Android Gradle project and Compose host.
+- [x] Upstream runtime audit.
+- [ ] Physical ARM64 device build/install validation.
 
 ## Milestone 2 — Runtime host primitives
+- [x] HTTPS download with SHA-256 pin and bounded ZIP extraction.
+- [x] Process supervisor and Python compatibility probe.
+- [x] App-private runtime/home/workspace/temp layout.
+- [x] Runtime diagnostics and Hermes launch-plan builder.
+- [x] Android Keystore-backed provider-secret vault.
+- [ ] Device validation of these primitives.
 
-- [x] Implement HTTPS-only ZIP payload downloader.
-- [x] Require a pinned SHA-256 before extraction.
-- [x] Bound download size, expanded size, and archive entry count.
-- [x] Reject archive path traversal and stage installation before activation.
-- [x] Add a single-process supervisor with output capture and stop support.
-- [x] Add Python runtime probe for version, stdlib imports, child process, and ABI.
-- [x] Document runtime payload contract and device acceptance procedure.
-- [ ] Run Gradle tests and Android instrumentation on a real device.
-- [ ] Select and verify an actual Android/Bionic CPython payload.
+## Milestone 3 — Actual CPython and Hermes
+- [ ] Select redistributable Android/Bionic CPython artifact and pin provenance.
+- [ ] Validate ELF interpreter, shared-library closure and linker namespace.
+- [ ] Install Python runtime into app-private storage.
+- [ ] Verify Python 3.11–3.14 and required stdlib/native modules on-device.
+- [ ] Pin upstream Hermes commit and inspect Android dependency closure.
+- [ ] Install upstream Hermes and launch actual CLI.
 
-## Milestone 3 — Embedded Python and Hermes source
+## Milestone 4 — Agent operations
+- [ ] Session model, streaming transport, task queue and cancellation.
+- [ ] Provider configuration UI backed by SecretVault.
+- [ ] Capability registry for tools, skills, MCP, memory and Node-dependent features.
+- [ ] Foreground service, notifications, crash recovery and process persistence.
 
-- [ ] Select a redistributable Android/Bionic CPython runtime and document provenance.
-- [ ] Install runtime files into app-private storage with integrity verification.
-- [ ] Verify Python imports, subprocesses, signals, and process cleanup on-device.
-- [ ] Pin an upstream Hermes release/commit.
-- [ ] Inspect the complete dependency and native-extension closure for Android.
-- [ ] Install Hermes into the embedded environment and launch the real CLI.
+## Milestone 5 — Android adapters
+- [ ] Permission-gated storage, share sheet, notifications and intents.
+- [ ] Voice input/output and optional wake-word pipeline.
+- [ ] Gateway and scheduler after lifecycle/security review.
+- [ ] Backup/restore and runtime update/rollback.
 
-## Milestone 4 — Runtime supervisor and lifecycle
+## Milestone 6 — Release
+- [ ] Unit and instrumentation tests on ARM64 hardware.
+- [ ] CI builds APK/AAB and publishes test reports.
+- [ ] Release signing through GitHub Actions secrets.
+- [ ] Privacy, compatibility, licensing and donation documentation.
 
-- [ ] Add process state persistence, crash recovery, and cancellation.
-- [ ] Handle app upgrades and storage exhaustion.
-- [ ] Keep runtime data and user configuration separate from app binaries.
-- [ ] Add structured diagnostics with secrets redacted.
+## Release gate
 
-## Milestone 5 — Agent experience
-
-- [ ] Chat sessions and streaming responses.
-- [ ] Task queue, cancellation, and session history.
-- [ ] Provider/model configuration with credentials in Android Keystore.
-- [ ] Tools, skills, MCP, and memory capability registry.
-- [ ] Gateway and scheduled automation only after lifecycle/security design.
-
-## Milestone 6 — Android integration and release
-
-- [ ] Permission-gated Android adapters.
-- [ ] Notifications and foreground-service policy.
-- [ ] Backup/restore, diagnostics, and secure updates.
-- [ ] Unit, instrumentation, runtime, and device compatibility tests.
-- [ ] CI builds debug APK and release AAB; release signing uses repository secrets.
-- [ ] Publish setup, limitations, privacy, and donation documentation.
-
-## Release rule
-
-A feature is not marked complete because a screen exists. It must have a working implementation, tests, and a documented device/runtime compatibility result.
+A feature is complete only when its implementation, tests and device evidence exist.
