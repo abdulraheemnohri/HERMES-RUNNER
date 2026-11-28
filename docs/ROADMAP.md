@@ -1,33 +1,25 @@
 # HERMES-RUNNER roadmap
 
-## Completed host foundation
+## Completed host-side milestones
+- Native Compose host and diagnostics
+- Runtime descriptor and archive integrity contract
+- Signed manifest verification and fail-closed installer gate
+- CLI launch-plan contract and chat UI
+- CI unit tests and debug APK artifacts
 
-- [x] Native Android app scaffold and diagnostics.
-- [x] App-private runtime, home, workspace and temporary directories.
-- [x] Bounded HTTPS ZIP installer with SHA-256 verification.
-- [x] ARM64 artifact contract and upstream commit pin.
-- [x] Python runtime probe.
-- [x] Hermes CLI launch controller and process supervisor.
-- [x] Encrypted provider secret vault.
-- [x] Task journal and capability registry.
-- [x] Detached signature verification for runtime metadata.
-- [x] First-launch install coordinator with fail-closed behavior.
+## Runtime release blockers
+1. Produce relocatable ARM64 Android/Bionic CPython and dependency set.
+2. Package original Hermes Agent at a pinned upstream commit.
+3. Audit native ELF dependency/interpreter paths and Python module compatibility.
+4. Build a real runtime archive and validate its descriptor.
+5. Sign the manifest with a production release key (never commit private keys).
+6. Test installation, Hermes execution and cancellation on physical Android hardware.
+7. Publish archive, signed manifest, detached signature and checksum.
 
-## Runtime distribution work still required
-
-- [ ] Build Android/Bionic-compatible ARM64 CPython and native dependencies.
-- [ ] Build or adapt Node.js and uv for app-private runtime layout.
-- [ ] Package original Hermes Agent at a pinned upstream commit.
-- [ ] Validate ELF linkage and child-process execution on Pixel 6.
-- [ ] Generate and securely store production manifest signing key.
-- [ ] Publish signed manifest and runtime archive.
-- [ ] Configure release metadata in the app.
-- [ ] Add install progress, retry and resume UI.
-- [ ] Run Hermes CLI smoke test on physical hardware.
-
-## Release policy
-
-A debug APK is not called a working Hermes Agent release until all runtime
-distribution gates above have passed. Never substitute a cloud chatbot,
-external Termux launch, or unverified package for the original local Hermes
-Agent runtime.
+## Next feature candidates
+- Workspace picker restricted to app-owned folders and Storage Access Framework.
+- Task history with export and retention settings.
+- Provider configuration UI with encrypted secret storage.
+- Permission prompts for tool integrations and dangerous actions.
+- Runtime update/rollback UI after signed releases exist.
+- Donation links and sustainability page after the core runtime is stable.
