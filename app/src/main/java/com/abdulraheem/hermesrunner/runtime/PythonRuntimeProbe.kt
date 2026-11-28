@@ -5,10 +5,8 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Device-side probe for a provisioned Python runtime.
- *
- * This intentionally does not download or select a runtime. It validates a
- * separately reviewed payload after installation, on the target Android
- * device. A successful probe is necessary but not sufficient for Hermes.
+ * This validates a reviewed payload on the target Android device; it does not
+ * download or select a runtime and does not claim full Hermes compatibility.
  */
 class PythonRuntimeProbe(
     private val runtimeDirectory: File,
@@ -27,10 +25,7 @@ class PythonRuntimeProbe(
     }
 
     private val candidates = listOf(
-        "bin/python3",
-        "bin/python",
-        "usr/bin/python3",
-        "usr/bin/python"
+        "bin/python3", "bin/python", "usr/bin/python3", "usr/bin/python"
     )
 
     fun run(): Report {
@@ -40,8 +35,7 @@ class PythonRuntimeProbe(
                 "No installed runtime marker was found.")
         }
 
-        val executable = candidates
-            .map { File(runtimeDirectory, it) }
+        val executable = candidates.map { File(runtimeDirectory, it) }
             .firstOrNull { it.isFile && it.canExecute() }
             ?: return Report(null, null, null, emptyList(), listOf("python-executable"),
                 "No executable Python was found in the expected runtime locations.")
@@ -56,8 +50,7 @@ class PythonRuntimeProbe(
 import sys, json, ssl, sqlite3, ctypes, subprocess, tempfile, pathlib
 print(json.dumps({
   "version": list(sys.version_info[:3]),
-  "machine": __import__("platform").machine(),
-  "checks": ["sys", "json", "ssl", "sqlite3", "ctypes", "subprocess", "tempfile", "pathlib"]
+  "machine": __import__("platform").machine()
 }))
 child = subprocess.run([sys.executable, "-c", "print('child-ok')"],
                        capture_output=True, text=True, timeout=10)
@@ -65,15 +58,14 @@ assert child.returncode == 0 and "child-ok" in child.stdout
 """.trimIndent()
 
         val checks = execute(executable, listOf("-c", script))
-        val output = versionResult.output + "
-" + checks.output
+        val output = versionResult.output + "\n" + checks.output
         if (checks.exitCode != 0) {
             return Report(executable.absolutePath, parseVersion(versionResult.output), null,
                 emptyList(), listOf("stdlib-imports", "subprocess"), output)
         }
 
         val version = parseVersion(output)
-        val architecture = Regex(""machine"\\s*:\\s*"([^"]+)"")
+        val architecture = Regex("""machine.{0,12}([A-Za-z0-9_]+)""")
             .find(output)?.groupValues?.getOrNull(1)
         val versionParts = version?.split(".")?.mapNotNull { it.toIntOrNull() }
         val versionAllowed = versionParts != null && versionParts.size >= 2 &&
@@ -115,22 +107,24 @@ assert child.returncode == 0 and "child-ok" in child.stdout
             val finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS)
             if (!finished) {
                 process.destroyForcibly()
-                return Execution(-1, "Python probe timed out after ${timeoutSeconds}s")
+                return Execution(-1, "Python probe timed out after " +
+                    timeoutSeconds.toString() + " seconds")
             }
             reader.join(1_000)
             Execution(process.exitValue(), output.toString())
         } catch (error: Exception) {
-            Execution(-1, "Python launch error: ${error.message ?: error.javaClass.simpleName}")
+            Execution(-1, "Python launch error: " +
+                (error.message ?: error.javaClass.simpleName))
         }
     }
 
     private fun parseVersion(output: String): String? {
-        val jsonVersion = Regex(""version"\\s*:\\s*\\[([0-9]+),\\s*([0-9]+),\\s*([0-9]+)\\]")
+        val jsonVersion = Regex("""version.{0,12}\[([0-9]+),\s*([0-9]+),\s*([0-9]+)\]""")
             .find(output)
         if (jsonVersion != null) {
             return jsonVersion.groupValues.drop(1).joinToString(".")
         }
-        return Regex("Python ([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)")
+        return Regex("""Python ([0-9]+\.[0-9]+(?:\.[0-9]+)?)""")
             .find(output)?.groupValues?.get(1)
     }
 }
