@@ -18,7 +18,8 @@ Termux application.
   traversal-safe extraction.
 - Runtime artifact contract for pinned ARM64 releases.
 - Detached RSA/SHA-256 signature verification for release manifests.
-- First-launch install coordinator that fails closed if no trusted release exists.
+- First-launch Compose installer UI with automatic signed-runtime provisioning when a production release is configured; fails closed otherwise.
+- Native Hermes chat panel wired to the upstream CLI controller, with send/stop and process output.
 - Process supervisor and Python compatibility probe.
 - Hermes CLI launch-plan builder and controller using upstream
   `chat --query ... --oneshot` arguments.
@@ -38,7 +39,9 @@ while a fix is in progress. That package targets Termux's fixed prefix and
 cannot safely be copied unchanged into a normal APK sandbox. The desktop
 Linux/glibc installer is also not an Android installer.
 
-See [Runtime distribution gate](docs/RUNTIME_DISTRIBUTION.md) and
+See [Runtime distribution gate](docs/RUNTIME_DISTRIBUTION.md),
+[Android/Bionic port findings](docs/ANDROID_BIONIC_PORT.md),
+[First-launch installer configuration](docs/FIRST_LAUNCH_INSTALLER.md), and
 [Signed runtime release protocol](docs/SIGNED_RUNTIME_RELEASE.md). We will only
 enable installation after a real ARM64 payload, production signing key and
 physical-device execution test are available.
