@@ -25,7 +25,9 @@ class RuntimePayloadInstaller(
     data class Payload(
         val url: String,
         val sha256: String,
-        val version: String
+        val version: String,
+        val expectedAbi: String? = null,
+        val expectedUpstreamCommit: String? = null
     )
 
     data class Result(
@@ -56,6 +58,9 @@ class RuntimePayloadInstaller(
                 "Runtime archive SHA-256 mismatch"
             }
             extractZip(download, staging)
+            if (payload.expectedAbi != null && payload.expectedUpstreamCommit != null) {
+                RuntimeBundleVerifier().verify(staging, payload.expectedAbi, payload.expectedUpstreamCommit)
+            }
 
             // The version marker is written only after the complete extraction.
             File(staging, ".hermes-runner-runtime-version").writeText(payload.version)

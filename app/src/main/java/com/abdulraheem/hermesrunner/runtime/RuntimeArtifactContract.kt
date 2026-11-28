@@ -1,11 +1,8 @@
 package com.abdulraheem.hermesrunner.runtime
 
 /**
- * Metadata contract for a future app-private Android runtime distribution.
- *
- * This deliberately accepts only a concrete, reviewed artifact. It does not
- * manufacture URLs or hashes and it does not treat a Termux .deb as an APK
- * runtime. A release pipeline must publish the archive and its SHA-256 pin.
+ * Metadata contract for a reviewed Android/Bionic runtime distribution.
+ * The archive must carry hermes-runner-runtime.json at its root.
  */
 data class RuntimeArtifact(
     val version: String,
@@ -28,13 +25,15 @@ data class RuntimeArtifact(
     }
 
     fun asPayload(): RuntimePayloadInstaller.Payload =
-        RuntimePayloadInstaller.Payload(url = url, sha256 = sha256, version = version)
+        RuntimePayloadInstaller.Payload(
+            url = url,
+            sha256 = sha256,
+            version = version,
+            expectedAbi = abi,
+            expectedUpstreamCommit = upstreamCommit
+        )
 }
 
-/**
- * Keeps artifact policy separate from archive extraction. Call only after a
- * signed/reviewed release manifest has supplied the artifact fields.
- */
 class RuntimeDistributionInstaller(
     private val installer: RuntimePayloadInstaller,
     private val deviceAbi: String
