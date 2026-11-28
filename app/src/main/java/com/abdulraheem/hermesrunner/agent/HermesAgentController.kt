@@ -25,7 +25,7 @@ class HermesAgentController(
         try {
             // Upstream Hermes chat parser exposes --query and --oneshot.
             // --message is not a supported option.
-            val plan = launcher.createPlan(listOf("chat", "--query", prompt, "--oneshot"))
+            val plan = launcher.createPlan(HermesCliCommand.oneShot(prompt))
             supervisor.start(
                 executable = plan.executable,
                 arguments = plan.arguments,

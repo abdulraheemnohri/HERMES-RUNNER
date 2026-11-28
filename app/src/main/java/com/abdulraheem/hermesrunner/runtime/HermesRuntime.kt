@@ -2,6 +2,7 @@ package com.abdulraheem.hermesrunner.runtime
 
 import android.content.Context
 import android.os.Build
+import com.google.gson.Gson
 import java.io.File
 
 class HermesRuntime(context: Context) {
@@ -38,11 +39,31 @@ class HermesRuntime(context: Context) {
         put("HERMES_RUNNER_ABI", Build.SUPPORTED_ABIS.firstOrNull().orEmpty())
     }
 
-    fun locatePython(): File? = listOf("bin/python3", "bin/python", "usr/bin/python3")
-        .map { File(root, it) }.firstOrNull { it.isFile && it.canExecute() }
+    /**
+     * Resolve only the paths declared in the verified bundle descriptor.
+     * This prevents silently launching an unrelated executable from a stale
+     * directory when a runtime update changes its internal layout.
+     */
+    private fun descriptor(): RuntimeBundleDescriptor? = runCatching {
+        val file = File(root, RuntimeBundleVerifier.DESCRIPTOR_FILE)
+        require(file.isFile && file.length() in 1..RuntimeBundleVerifier.MAX_DESCRIPTOR_BYTES)
+        Gson().fromJson(file.readText(Charsets.UTF_8), RuntimeBundleDescriptor::class.java)
+    }.getOrNull()
 
-    fun locateHermesCli(): File? = listOf("bin/hermes", "usr/bin/hermes", "venv/bin/hermes")
-        .map { File(root, it) }.firstOrNull { it.isFile && it.canExecute() }
+    private fun resolveDeclared(relative: String?): File? {
+        if (relative.isNullOrBlank() || relative.startsWith("/") || '\\\\' in relative) return null
+        val segments = relative.split("/")
+        if (segments.any { it.isBlank() || it == "." || it == ".." }) return null
+        val base = root.canonicalFile
+        val candidate = File(root, relative).canonicalFile
+        if (!candidate.toPath().startsWith(base.toPath())) return null
+        return candidate.takeIf { it.isFile && it.canExecute() }
+    }
+
+    fun locatePython(): File? = resolveDeclared(descriptor()?.pythonExecutable)
+
+    /** The Hermes console-script wrapper is a Python script, not a native ELF binary. */
+    fun locateHermesCli(): File? = resolveDeclared(descriptor()?.hermesExecutable)
 
     fun isInstalled(): Boolean = File(root, ".hermes-runner-runtime-version").isFile
 }
@@ -57,8 +78,18 @@ data class HermesLaunchPlan(
 class HermesLauncher(private val runtime: HermesRuntime) {
     fun createPlan(arguments: List<String> = emptyList()): HermesLaunchPlan {
         check(runtime.isInstalled()) { "Hermes runtime is not installed" }
-        val cli = runtime.locateHermesCli()
-            ?: error("Hermes CLI is missing from the installed runtime")
-        return HermesLaunchPlan(cli, arguments, runtime.home, runtime.environment())
+        val python = runtime.locatePython()
+            ?: error("Android-compatible Python executable is missing from the installed runtime")
+        val cliScript = runtime.locateHermesCli()
+            ?: error("Hermes CLI entry-point script is missing from the installed runtime")
+        // Hermes is installed as a Python console-script wrapper. Invoke it
+        // through the bundled interpreter instead of relying on a desktop
+        // shebang such as /usr/bin/env python3.
+        return HermesLaunchPlan(
+            python,
+            listOf(cliScript.absolutePath) + arguments,
+            runtime.home,
+            runtime.environment()
+        )
     }
 }
