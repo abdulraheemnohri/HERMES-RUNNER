@@ -5,8 +5,8 @@ import com.abdulraheem.hermesrunner.runtime.RuntimeProcessSupervisor
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Bridges queued user commands to the real CLI once a verified Hermes runtime is installed.
- * No shell string is assembled; the command is passed as one argument.
+ * Bridges queued user commands to the real upstream CLI after a compatible
+ * runtime has been installed. No shell string is assembled.
  */
 class HermesAgentController(
     private val launcher: HermesLauncher,
@@ -23,7 +23,9 @@ class HermesAgentController(
         require(prompt.length <= 32_000) { "Message is too long" }
         check(running.compareAndSet(false, true)) { "An agent request is already running" }
         try {
-            val plan = launcher.createPlan(listOf("chat", "--message", prompt))
+            // Upstream Hermes chat parser exposes --query and --oneshot.
+            // --message is not a supported option.
+            val plan = launcher.createPlan(listOf("chat", "--query", prompt, "--oneshot"))
             supervisor.start(
                 executable = plan.executable,
                 arguments = plan.arguments,

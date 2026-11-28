@@ -1,51 +1,61 @@
 # HERMES-RUNNER
 
-Native Android host for the actual [NousResearch Hermes Agent](https://github.com/NousResearch/hermes-agent).
+Native Android host for the original [NousResearch Hermes Agent](https://github.com/NousResearch/hermes-agent).
 
-## Goal
+## Product goal
 
-Run upstream Hermes inside an app-managed Android environment without a
-separately installed Termux app, root, Docker or a remote Linux server for the
-default local runtime.
+Install one Android APK. The APK will prepare an app-private Android-compatible
+userspace, install a pinned upstream Hermes Agent build, and launch the original
+CLI without root, Docker, a remote Linux server, or a separately installed
+Termux application.
 
-## Implemented host foundations
+## Implemented
 
-- Kotlin + Jetpack Compose Android host (min SDK 26).
+- Kotlin + Jetpack Compose Android application (min SDK 26).
 - App-private runtime, home, workspace and temporary directories.
-- HTTPS + pinned SHA-256 runtime payload installer with bounded extraction.
+- Device ABI and storage diagnostics.
+- HTTPS runtime ZIP downloader with SHA-256 verification and bounded,
+  traversal-safe extraction.
+- Runtime artifact contract for pinned ARM64 releases.
 - Process supervisor and Python compatibility probe.
-- Runtime diagnostics and Hermes CLI launch-plan builder.
+- Hermes CLI launch-plan builder and controller using upstream
+  `chat --query ... --oneshot` arguments.
 - Android Keystore-backed encrypted provider-secret storage.
-- Bounded atomic task journal and conservative capability registry.
-- CLI process controller using argument arrays (runtime required).
-- Native dashboard showing device diagnostics and capability readiness.
-- GitHub Actions Android build workflow.
+- Bounded task journal and capability registry.
+- GitHub Actions unit-test and debug-APK build.
 
-## Important: not yet a working Hermes distribution
+## Runtime availability: not ready yet
 
-This repository does not yet contain a compatible embedded CPython payload,
-Node.js runtime, Hermes Python package, or verified Android wheel/native-library
-set. The CLI controller refuses to launch when runtime/CLI files are missing.
-Runtime infrastructure is not proof that Hermes is already running.
+The current debug APK is a native host/diagnostics build, **not a working
+Hermes Agent distribution**. This repository does not yet publish the
+Android/Bionic-compatible CPython, native wheels/libraries, and original Hermes
+Agent payload needed for first-launch installation.
 
-Upstream Hermes documents Android support through its Termux aarch64 package.
-That package is assembled for Termux's prefix and environment. This project is
-validating a distinct app-private APK runtime and will not blindly unpack
-Termux .deb files into an application sandbox.
+The upstream Android guide currently warns that its Termux package is broken
+while a fix is in progress. That package targets Termux's fixed prefix and
+cannot safely be copied unchanged into a normal APK sandbox. The desktop
+Linux/glibc installer is also not an Android installer.
+
+See [Runtime distribution gate](docs/RUNTIME_DISTRIBUTION.md). We will only
+enable the Install button after a real ARM64 payload, signed manifest and
+physical-device execution test are available.
 
 ## Build
 
-Open in Android Studio with JDK 17 and Android SDK 35, or run:
+With JDK 17 and Android SDK 35:
 
 ```bash
-gradle :app:testDebugUnitTest :app:assembleDebug
+gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
 ```
 
-## Security and distribution
+GitHub Actions publishes `hermes-runner-debug-apk` for each successful build.
 
-- No API credentials in source control, task journals, process arguments or logs.
+## Security and project sustainability
+
+- No provider credentials in source control, task journals, process arguments
+  or logs.
 - Provider secrets are encrypted using Android Keystore.
-- Runtime payloads require a reviewed SHA-256 pin and redistribution review.
+- Runtime archives require reviewed SHA-256 pins and redistribution review.
 - Agent tools and Android adapters require explicit permission boundaries.
 - Core project is intended to remain free; voluntary donations can support
   development after a stable public release.
