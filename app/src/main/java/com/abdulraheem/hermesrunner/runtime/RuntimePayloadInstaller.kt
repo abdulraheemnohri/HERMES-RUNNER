@@ -59,7 +59,9 @@ class RuntimePayloadInstaller(
             }
             extractZip(download, staging)
             if (payload.expectedAbi != null && payload.expectedUpstreamCommit != null) {
-                RuntimeBundleVerifier().verify(staging, payload.expectedAbi, payload.expectedUpstreamCommit)
+                val bundleVerifier = RuntimeBundleVerifier()
+                bundleVerifier.prepareExecutablePermissions(staging)
+                bundleVerifier.verify(staging, payload.expectedAbi, payload.expectedUpstreamCommit)
             }
 
             // The version marker is written only after the complete extraction.
