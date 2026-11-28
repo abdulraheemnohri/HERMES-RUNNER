@@ -7,32 +7,33 @@
 - [x] Inspect upstream Python version constraints and Termux packaging strategy.
 - [x] Record why the upstream desktop installer is not suitable for Android.
 - [ ] Build and install the scaffold on a physical ARM64 Android device.
-- [ ] Record device ABI, Android version, memory, and storage baseline.
 
-## Milestone 2 — Embedded runtime proof of concept
+## Milestone 2 — Runtime host primitives
+
+- [x] Implement HTTPS-only ZIP payload downloader.
+- [x] Require a pinned SHA-256 before extraction.
+- [x] Bound download size, expanded size, and archive entry count.
+- [x] Reject archive path traversal and stage installation before activation.
+- [x] Add a single-process supervisor with output capture and stop support.
+- [x] Add unit tests for URL, digest, and version validation.
+- [ ] Run Gradle tests and Android instrumentation on a real device.
+- [ ] Select and verify an actual Android/Bionic CPython payload.
+
+## Milestone 3 — Embedded Python and Hermes source
 
 - [ ] Select a redistributable Android/Bionic CPython runtime and document provenance.
 - [ ] Install runtime files into app-private storage with integrity verification.
-- [ ] Launch Python from the app process and capture stdout/stderr/exit code.
-- [ ] Verify imports, file access, subprocesses, signals, and process cleanup.
-- [ ] Verify no Termux app, root, Docker, or server is required.
-
-**Exit gate:** a repeatable on-device test proves the app can provision and execute Python in its private sandbox.
-
-## Milestone 3 — Hermes source integration
-
+- [ ] Verify Python imports, subprocesses, signals, and process cleanup.
 - [ ] Pin an upstream Hermes release/commit.
 - [ ] Inspect the complete dependency and native-extension closure for Android.
-- [ ] Install Hermes into the embedded environment.
-- [ ] Launch the real Hermes CLI and preserve upstream license notices.
-- [ ] Maintain a documented Android patch set; avoid maintaining a fork of core logic.
+- [ ] Install Hermes into the embedded environment and launch the real CLI.
 
-## Milestone 4 — Runtime supervisor
+## Milestone 4 — Runtime supervisor and lifecycle
 
-- [ ] Install / verify / update / start / stop / restart runtime.
-- [ ] Stream logs and expose process exit codes.
-- [ ] Handle crashes, cancellation, app upgrades, and storage exhaustion.
+- [ ] Add process state persistence, crash recovery, and cancellation.
+- [ ] Handle app upgrades and storage exhaustion.
 - [ ] Keep runtime data and user configuration separate from app binaries.
+- [ ] Add structured diagnostics with secrets redacted.
 
 ## Milestone 5 — Agent experience
 

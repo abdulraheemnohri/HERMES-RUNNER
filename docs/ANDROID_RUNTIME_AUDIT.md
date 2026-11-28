@@ -13,22 +13,29 @@
 4. Upstream `pm/termux_libs.py` manages Termux/Bionic runtime library pins from the Termux package pool.
 5. The upstream source installer explicitly refuses Termux hosts and its test `tests/scripts/install/test_install_sh_termux_refusal.py` verifies that it exits with an APT-package hint. Therefore, invoking the ordinary Linux installer from an Android app is not a valid integration strategy.
 
+## Milestone 2 implementation
+
+The Android app now has two runtime building blocks:
+
+- `RuntimePayloadInstaller`: downloads a ZIP only over HTTPS, enforces compressed/expanded size and entry-count limits, verifies a pinned SHA-256 before extraction, rejects path traversal, stages extraction separately, and swaps the staged directory into place.
+- `RuntimeProcessSupervisor`: starts one executable at a time, supplies a working directory/environment, captures merged stdout/stderr, reports the exit code, and supports stop/close.
+
+These are generic host mechanisms, not a Hermes runtime distribution. No CPython, Node.js, uv, Hermes package, or binary has been selected or bundled. The installer must only be used with a release artifact whose digest is independently pinned and reviewed.
+
 ## What this does and does not prove
 
 These findings establish that upstream invests in an Android-adjacent **Termux aarch64 package target**. They do **not** establish that the Termux package can be unpacked and executed directly inside an ordinary APK process. Termux packages are built for the Termux filesystem/runtime conventions and Android's Bionic environment; an APK has different packaging, linker, executable, filesystem, and process-lifecycle constraints.
 
 The exact Termux guide, package metadata, payload layout, shared-library closure, and license/redistribution requirements must be inspected and tested before selecting a packaging approach. No runtime compatibility claim is made in this audit.
 
-## Architecture decision for the next proof of concept
-
-Build the Android host first, then run a device-level compatibility spike before integrating Hermes:
+## Next device-level proof
 
 1. Confirm device ABI with `Build.SUPPORTED_ABIS`; initial target is `arm64-v8a`.
-2. Create an app-private runtime directory under `Context.noBackupFilesDir` (or a dedicated app-private files directory).
-3. Test a minimal Android-compatible CPython executable/library in that directory. Verify startup, imports, pip/uv behavior, subprocess creation, signals, and file permissions.
-4. Test Node.js only after the Python proof; do not assume its upstream Termux binary can run unchanged.
-5. Capture `logcat`, process exit status, stdout/stderr, and native linker errors.
-6. Only then choose between a purpose-built Android/Bionic runtime package and a carefully isolated compatibility environment. Do not ship a full Linux distribution merely to make a demo work.
+2. Select a redistributable Android/Bionic CPython runtime and record source, version, and SHA-256.
+3. Install it into app-private storage using the verified payload installer.
+4. Verify startup, imports, subprocess creation, signals, and process cleanup on physical ARM64 Android.
+5. Test Node.js only after Python passes; do not assume its upstream Termux binary can run unchanged.
+6. Capture `logcat`, process exit status, stdout/stderr, and native linker errors.
 
 ## Non-negotiable constraints
 
