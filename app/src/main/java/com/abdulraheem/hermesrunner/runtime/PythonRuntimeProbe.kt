@@ -47,7 +47,7 @@ class PythonRuntimeProbe(
         }
 
         val script = """
-import sys, json, ssl, sqlite3, ctypes, subprocess, tempfile, pathlib
+import sys, json, ssl, sqlite3, ctypes, subprocess, tempfile, pathlib, bz2, lzma, zlib, hashlib, readline
 print(json.dumps({
   "version": list(sys.version_info[:3]),
   "machine": __import__("platform").machine()
@@ -94,6 +94,15 @@ assert child.returncode == 0 and "child-ok" in child.stdout
                     environment()["TMPDIR"] = File(runtimeDirectory, "tmp").apply { mkdirs() }.absolutePath
                     environment()["PATH"] = File(runtimeDirectory, "bin").absolutePath +
                         File.pathSeparator + (environment()["PATH"] ?: "")
+                    environment()["LD_LIBRARY_PATH"] = listOf(
+                        File(runtimeDirectory, "lib"),
+                        File(runtimeDirectory, "runtime-libs/lib"),
+                        File(runtimeDirectory, "tools/python/lib"),
+                        File(runtimeDirectory, "tools/node/lib")
+                    ).filter { it.isDirectory }.joinToString(File.pathSeparator) +
+                        File.pathSeparator + (environment()["LD_LIBRARY_PATH"] ?: "")
+                    environment()["HERMES_RUNTIME_DIR"] = File(runtimeDirectory, "tools").absolutePath
+                    environment()["PYTHONNOUSERSITE"] = "1"
                 }
                 .start()
 
