@@ -38,6 +38,22 @@ private fun RunnerHome() {
         BuildConfig.RUNTIME_SIGNATURE_URL.isNotBlank() &&
         BuildConfig.RUNTIME_PUBLIC_KEY_PEM.isNotBlank()
 
+    LaunchedEffect(configured) {
+        if (configured && (!runtime.isInstalled() || runtime.locateHermesCli() == null)) {
+            installing = true
+            installMessage = "First launch: preparing the signed Android runtime…"
+            val outcome = withContext(Dispatchers.IO) { installConfiguredRuntime(runtime) }
+            installMessage = when (outcome) {
+                is RuntimeInstallCoordinator.Result.Installed ->
+                    "Installed version " + outcome.version + " • upstream " + outcome.upstreamCommit
+                is RuntimeInstallCoordinator.Result.Blocked ->
+                    "Installation blocked: " + outcome.reason
+            }
+            report = RuntimeDiagnostics(context).inspect()
+            installing = false
+        }
+    }
+
     Scaffold(topBar = { TopAppBar(title = { Text("HERMES-RUNNER") }) }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
@@ -54,21 +70,7 @@ private fun RunnerHome() {
                         installing = true
                         installMessage = "Downloading and verifying the signed Android runtime…"
                         scope.launch {
-                            val outcome = withContext(Dispatchers.IO) {
-                                val coordinator = RuntimeInstallCoordinator(
-                                    SignedRuntimeManifestClient(
-                                        RuntimeManifestVerifier(BuildConfig.RUNTIME_PUBLIC_KEY_PEM)
-                                    ),
-                                    RuntimeDistributionInstaller(
-                                        RuntimePayloadInstaller(runtime.root),
-                                        android.os.Build.SUPPORTED_ABIS.firstOrNull().orEmpty()
-                                    )
-                                )
-                                coordinator.install(
-                                    BuildConfig.RUNTIME_MANIFEST_URL,
-                                    BuildConfig.RUNTIME_SIGNATURE_URL
-                                )
-                            }
+                            val outcome = withContext(Dispatchers.IO) { installConfiguredRuntime(runtime) }
                             installMessage = when (outcome) {
                                 is RuntimeInstallCoordinator.Result.Installed ->
                                     "Installed version " + outcome.version + " • upstream " + outcome.upstreamCommit
@@ -138,4 +140,21 @@ private fun StatusLine(label: String, value: String) {
 private fun formatBytes(bytes: Long): String {
     val gb = bytes / (1024.0 * 1024.0 * 1024.0)
     return if (gb >= 1) "%.2f GB".format(gb) else "%.0f MB".format(bytes / (1024.0 * 1024.0))
+}
+
+
+private fun installConfiguredRuntime(runtime: HermesRuntime): RuntimeInstallCoordinator.Result {
+    val coordinator = RuntimeInstallCoordinator(
+        SignedRuntimeManifestClient(
+            RuntimeManifestVerifier(BuildConfig.RUNTIME_PUBLIC_KEY_PEM)
+        ),
+        RuntimeDistributionInstaller(
+            RuntimePayloadInstaller(runtime.root),
+            android.os.Build.SUPPORTED_ABIS.firstOrNull().orEmpty()
+        )
+    )
+    return coordinator.install(
+        BuildConfig.RUNTIME_MANIFEST_URL,
+        BuildConfig.RUNTIME_SIGNATURE_URL
+    )
 }
