@@ -1,4 +1,5 @@
 import json
+import stat
 import os
 import stat
 import tempfile
@@ -47,6 +48,30 @@ class ValidatorTests(unittest.TestCase):
 
     def test_rejects_missing_declared_executable(self):
         p = make_zip(["bin/python"])
+        try:
+            with self.assertRaises(SystemExit): audit(p, PIN)
+        finally: os.unlink(p)
+
+    def test_rejects_symlink_entry(self):
+        p = tempfile.NamedTemporaryFile(delete=False, suffix=".zip")
+        p.close()
+        with zipfile.ZipFile(p.name, "w") as z:
+            z.writestr("hermes-runner-runtime.json", json.dumps({
+                "formatVersion": 1, "distribution": "hermes-runner-android",
+                "abi": "arm64-v8a", "pythonVersion": "3.12.2",
+                "pythonExecutable": "bin/python", "hermesExecutable": "bin/hermes",
+                "upstreamCommit": PIN}))
+            info = zipfile.ZipInfo("bin/link")
+            info.external_attr = (stat.S_IFLNK | 0o777) << 16
+            z.writestr(info, "target")
+            z.writestr("bin/python", b"stub")
+            z.writestr("bin/hermes", b"stub")
+        try:
+            with self.assertRaises(SystemExit): audit(p.name, PIN)
+        finally: os.unlink(p.name)
+
+    def test_rejects_absolute_path(self):
+        p = make_zip(["/absolute", "bin/python", "bin/hermes"])
         try:
             with self.assertRaises(SystemExit): audit(p, PIN)
         finally: os.unlink(p)
