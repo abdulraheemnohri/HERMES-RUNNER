@@ -6,7 +6,7 @@ import unittest
 import zipfile
 from tools.validate_runtime_bundle import audit
 
-PIN = "29bb2d d97b8e5bcda44d7e02ee2239a93afd5e58".replace(" ", "")
+PIN = "29bb2d97b8e5bcda44d7e02ee2239a93afd5e58"
 
 def make_zip(entries=None, descriptor=None):
     if entries is None:
