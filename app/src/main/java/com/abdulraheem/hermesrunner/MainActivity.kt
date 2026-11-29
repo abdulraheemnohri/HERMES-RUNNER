@@ -160,6 +160,19 @@ private fun RunnerHome() {
             }
 
             Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Task history", style = MaterialTheme.typography.titleMedium)
+                    if (tasks.isEmpty()) Text("No saved tasks yet.", style = MaterialTheme.typography.bodySmall)
+                    tasks.take(12).forEach { task ->
+                        Text(task.command.take(120), style = MaterialTheme.typography.bodyMedium)
+                        Text(task.status.name + (task.exitCode?.let { " • exit $it" } ?: ""), style = MaterialTheme.typography.labelSmall)
+                        if (task.output.isNotBlank()) Text(task.output.takeLast(500), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+                    }
+                    OutlinedButton(onClick = { tasks = emptyList(); taskRepository.save(tasks) }, enabled = tasks.isNotEmpty()) { Text("Clear history") }
+                }
+            }
+
+            Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Agent capabilities", style = MaterialTheme.typography.titleMedium)
                     capabilities.forEach { capability ->
