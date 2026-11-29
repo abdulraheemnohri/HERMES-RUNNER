@@ -229,11 +229,15 @@ private fun RunnerHome() {
                                         onFinished = { result ->
                                             scope.launch {
                                                 conversation.add("[exit " + result.exitCode + "]")
+                                                tasks = tasks.map { if (it.id == task.id) it.copy(status = if (result.exitCode == 0) TaskStatus.SUCCEEDED else TaskStatus.FAILED, exitCode = result.exitCode, output = result.output.takeLast(32_000)) else it }
+                                                taskRepository.save(tasks)
                                                 agentRunning = false
                                             }
                                         }
                                     )
                                 } catch (error: Exception) {
+                                    tasks = tasks.map { if (it.status == TaskStatus.RUNNING && it.command == message) it.copy(status = TaskStatus.FAILED) else it }
+                                    taskRepository.save(tasks)
                                     conversation.add("[launch blocked] " +
                                         (error.message ?: error.javaClass.simpleName))
                                     agentRunning = false
