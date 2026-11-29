@@ -33,7 +33,13 @@ private fun RunnerHome() {
     val context = LocalContext.current
     val runtime = remember(context) { HermesRuntime(context) }
     var report by remember(context) { mutableStateOf(RuntimeDiagnostics(context).inspect()) }
-    val capabilities = remember { CapabilityRegistry().all() }\n    val workspaceManager = remember(context) { WorkspaceManager(context.filesDir) }\n    val workspacePrefs = remember(context) { context.getSharedPreferences("workspace-selection", 0) }\n    var workspaces by remember { mutableStateOf(workspaceManager.list()) }\n    var activeWorkspaceId by remember { mutableStateOf(workspacePrefs.getString("active", null)) }\n    var newWorkspaceName by remember { mutableStateOf("") }\n    var workspaceMessage by remember { mutableStateOf("") }
+    val capabilities = remember { CapabilityRegistry().all() }
+    val workspaceManager = remember(context) { WorkspaceManager(context.filesDir) }
+    val workspacePrefs = remember(context) { context.getSharedPreferences("workspace-selection", 0) }
+    var workspaces by remember { mutableStateOf(workspaceManager.list()) }
+    var activeWorkspaceId by remember { mutableStateOf(workspacePrefs.getString("active", null)) }
+    var newWorkspaceName by remember { mutableStateOf("") }
+    var workspaceMessage by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val agentController = remember(runtime) {
         HermesAgentController(HermesLauncher(runtime), RuntimeProcessSupervisor())
