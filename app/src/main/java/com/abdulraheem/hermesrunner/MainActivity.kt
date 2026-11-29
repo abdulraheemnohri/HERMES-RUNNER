@@ -1,6 +1,10 @@
 package com.abdulraheem.hermesrunner
 
 import android.os.Bundle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.net.Uri
+
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -57,6 +61,12 @@ private fun RunnerHome() {
     var workspaceFileContent by remember { mutableStateOf("") }
     var workspaceFileMessage by remember { mutableStateOf("") }
     var workspaceFiles by remember { mutableStateOf(emptyList<WorkspaceFiles.Entry>()) }
+    val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if(uri != null) runCatching { val text=context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: error("Cannot read selected document"); activeWorkspaceId?.let { workspaceManager.resolve(it)?.let { ws -> WorkspaceFiles(ws.directory).write(workspaceFilePath.ifBlank { "imported.txt" }, text) } }; workspaceFileContent=text; workspaceFileMessage="Imported text document" }.onFailure { workspaceFileMessage=it.message ?: "Import failed" }
+    }
+    val exportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if(uri != null) runCatching { val text=activeWorkspaceId?.let { workspaceManager.resolve(it)?.let { ws -> WorkspaceFiles(ws.directory).read(workspaceFilePath) } } ?: error("No selected workspace"); context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(text) } ?: error("Cannot write destination"); workspaceFileMessage="Exported text document" }.onFailure { workspaceFileMessage=it.message ?: "Export failed" }
+    }
     var prompt by remember { mutableStateOf("") }
     var agentRunning by remember { mutableStateOf(false) }
     DisposableEffect(agentController) {
@@ -198,7 +208,7 @@ private fun RunnerHome() {
                     }
                     OutlinedTextField(value=workspaceFilePath,onValueChange={workspaceFilePath=it},label={Text("Relative path")},modifier=Modifier.fillMaxWidth())
                     OutlinedTextField(value=workspaceFileContent,onValueChange={workspaceFileContent=it},label={Text("File content")},modifier=Modifier.fillMaxWidth(),minLines=4)
-                    Button(enabled=activeWorkspaceId!=null&&workspaceFilePath.isNotBlank(),onClick={
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {\n                        OutlinedButton(onClick = { importPicker.launch(arrayOf("text/*")) }) { Text("Import text") }\n                        OutlinedButton(enabled = workspaceFilePath.isNotBlank(), onClick = { exportPicker.launch(workspaceFilePath.substringAfterLast("/")) }) { Text("Export text") }\n                    }\n                    Button(enabled=activeWorkspaceId!=null&&workspaceFilePath.isNotBlank(),onClick={
                         runCatching { activeWorkspaceId?.let { workspaceManager.resolve(it)?.let { ws -> WorkspaceFiles(ws.directory).write(workspaceFilePath,workspaceFileContent) } } }
                             .onSuccess { workspaceFileMessage="Saved"; workspaceFiles=activeWorkspaceId?.let { workspaceManager.resolve(it)?.let { ws -> WorkspaceFiles(ws.directory).list() } }.orEmpty() }
                             .onFailure { workspaceFileMessage=it.message ?: "Save failed" }
