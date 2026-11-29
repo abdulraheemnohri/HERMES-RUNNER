@@ -12,6 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.abdulraheem.hermesrunner.agent.AgentTask
+import com.abdulraheem.hermesrunner.agent.TaskRepository
+import com.abdulraheem.hermesrunner.agent.TaskStatus
 import com.abdulraheem.hermesrunner.agent.CapabilityRegistry
 import com.abdulraheem.hermesrunner.agent.HermesAgentController
 import com.abdulraheem.hermesrunner.runtime.*
@@ -44,6 +47,8 @@ private fun RunnerHome() {
     val agentController = remember(runtime) {
         HermesAgentController(HermesLauncher(runtime), RuntimeProcessSupervisor())
     }
+    val taskRepository = remember(context) { TaskRepository(java.io.File(context.filesDir, "task-journal.properties")) }
+    var tasks by remember { mutableStateOf(taskRepository.load()) }
     val conversation = remember { mutableStateListOf<String>() }
     var prompt by remember { mutableStateOf("") }
     var agentRunning by remember { mutableStateOf(false) }
@@ -207,10 +212,19 @@ private fun RunnerHome() {
                                 conversation.add("> " + message)
                                 agentRunning = true
                                 try {
-                                    agentController.send(
+                                    val workspace = activeWorkspaceId?.let { workspaceManager.resolve(it)?.directory }
+                                val task = AgentTask(command = message, status = TaskStatus.RUNNING)
+                                tasks = (listOf(task) + tasks).take(500)
+                                taskRepository.save(tasks)
+                                agentController.send(
                                         prompt = message,
+                                        workspace = workspace,
                                         onOutput = { line ->
-                                            scope.launch { conversation.add(line) }
+                                            scope.launch {
+                                                conversation.add(line)
+                                                tasks = tasks.map { if (it.id == task.id) it.copy(output = (it.output + line + "\\n").takeLast(32_000)) else it }
+                                                taskRepository.save(tasks)
+                                            }
                                         },
                                         onFinished = { result ->
                                             scope.launch {
