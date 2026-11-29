@@ -17,12 +17,16 @@ class HermesRuntime(context: Context) {
         }
     }
 
-    fun environment(): Map<String, String> = buildMap {
-        put("HOME", home.absolutePath)
-        put("HERMES_HOME", home.absolutePath)
-        put("TMPDIR", temp.absolutePath)
-        put("TEMP", temp.absolutePath)
-        put("TMP", temp.absolutePath)
+    fun environment(workspace: File? = null): Map<String, String> = buildMap {
+        val selectedHome = workspace?.let { File(it, "home") } ?: home
+        val selectedTemp = workspace?.let { File(it, "tmp") } ?: temp
+        listOf(selectedHome, selectedTemp).forEach { check(it.mkdirs() || it.isDirectory) }
+
+        put("HOME", selectedHome.absolutePath)
+        put("HERMES_HOME", selectedHome.absolutePath)
+        put("TMPDIR", selectedTemp.absolutePath)
+        put("TEMP", selectedTemp.absolutePath)
+        put("TMP", selectedTemp.absolutePath)
         put("PATH", listOf(File(root, "bin"), File(root, "usr/bin"))
             .filter { it.isDirectory }.joinToString(File.pathSeparator) +
             File.pathSeparator + System.getenv("PATH").orEmpty())
@@ -76,7 +80,7 @@ data class HermesLaunchPlan(
 )
 
 class HermesLauncher(private val runtime: HermesRuntime) {
-    fun createPlan(arguments: List<String> = emptyList()): HermesLaunchPlan {
+    fun createPlan(arguments: List<String> = emptyList(), workspace: File? = null): HermesLaunchPlan {
         check(runtime.isInstalled()) { "Hermes runtime is not installed" }
         val python = runtime.locatePython()
             ?: error("Android-compatible Python executable is missing from the installed runtime")
@@ -88,8 +92,8 @@ class HermesLauncher(private val runtime: HermesRuntime) {
         return HermesLaunchPlan(
             python,
             listOf(cliScript.absolutePath) + arguments,
-            runtime.home,
-            runtime.environment()
+            workspace ?: runtime.home,
+            runtime.environment(workspace)
         )
     }
 }
