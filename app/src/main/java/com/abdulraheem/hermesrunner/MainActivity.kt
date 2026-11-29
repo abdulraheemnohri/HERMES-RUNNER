@@ -15,6 +15,8 @@ import androidx.compose.ui.unit.dp
 import com.abdulraheem.hermesrunner.agent.AgentTask
 import com.abdulraheem.hermesrunner.agent.TaskRepository
 import com.abdulraheem.hermesrunner.agent.TaskStatus
+import com.abdulraheem.hermesrunner.agent.ConversationRepository
+import com.abdulraheem.hermesrunner.workspace.WorkspaceFiles
 import com.abdulraheem.hermesrunner.agent.CapabilityRegistry
 import com.abdulraheem.hermesrunner.agent.HermesAgentController
 import com.abdulraheem.hermesrunner.runtime.*
@@ -49,7 +51,12 @@ private fun RunnerHome() {
     }
     val taskRepository = remember(context) { TaskRepository(java.io.File(context.filesDir, "task-journal.properties")) }
     var tasks by remember { mutableStateOf(taskRepository.load()) }
-    val conversation = remember { mutableStateListOf<String>() }
+    val conversationRepository = remember(context) { ConversationRepository(java.io.File(context.filesDir, "conversation.properties")) }
+    val conversation = remember { mutableStateListOf<String>().apply { addAll(conversationRepository.load()) } }
+    var workspaceFilePath by remember { mutableStateOf("") }
+    var workspaceFileContent by remember { mutableStateOf("") }
+    var workspaceFileMessage by remember { mutableStateOf("") }
+    var workspaceFiles by remember { mutableStateOf(emptyList<WorkspaceFiles.Entry>()) }
     var prompt by remember { mutableStateOf("") }
     var agentRunning by remember { mutableStateOf(false) }
     DisposableEffect(agentController) {
@@ -173,6 +180,39 @@ private fun RunnerHome() {
             }
 
             Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Workspace file manager", style = MaterialTheme.typography.titleMedium)
+                    Text("Text files • confined to selected app-private workspace")
+                    Button(enabled = activeWorkspaceId != null, onClick = {
+                        workspaceFiles = activeWorkspaceId?.let { workspaceManager.resolve(it)?.let { ws -> WorkspaceFiles(ws.directory).list() } }.orEmpty()
+                    }) { Text("Refresh") }
+                    workspaceFiles.forEach { entry ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(entry.name + if(entry.directory) "/" else " • " + entry.size, Modifier.weight(1f))
+                            if(!entry.directory) TextButton(onClick = {
+                                runCatching { activeWorkspaceId?.let { workspaceManager.resolve(it)?.let { ws -> WorkspaceFiles(ws.directory).read(entry.name) } } ?: "" }
+                                    .onSuccess { workspaceFilePath=entry.name; workspaceFileContent=it; workspaceFileMessage="Opened" }
+                                    .onFailure { workspaceFileMessage=it.message ?: "Open failed" }
+                            }) { Text("Open") }
+                        }
+                    }
+                    OutlinedTextField(value=workspaceFilePath,onValueChange={workspaceFilePath=it},label={Text("Relative path")},modifier=Modifier.fillMaxWidth())
+                    OutlinedTextField(value=workspaceFileContent,onValueChange={workspaceFileContent=it},label={Text("File content")},modifier=Modifier.fillMaxWidth(),minLines=4)
+                    Button(enabled=activeWorkspaceId!=null&&workspaceFilePath.isNotBlank(),onClick={
+                        runCatching { activeWorkspaceId?.let { workspaceManager.resolve(it)?.let { ws -> WorkspaceFiles(ws.directory).write(workspaceFilePath,workspaceFileContent) } } }
+                            .onSuccess { workspaceFileMessage="Saved"; workspaceFiles=activeWorkspaceId?.let { workspaceManager.resolve(it)?.let { ws -> WorkspaceFiles(ws.directory).list() } }.orEmpty() }
+                            .onFailure { workspaceFileMessage=it.message ?: "Save failed" }
+                    }) { Text("Save file") }
+                    OutlinedButton(enabled=activeWorkspaceId!=null&&workspaceFilePath.isNotBlank(),onClick={
+                        runCatching { activeWorkspaceId?.let { workspaceManager.resolve(it)?.let { ws -> WorkspaceFiles(ws.directory).delete(workspaceFilePath) } } }
+                            .onSuccess { workspaceFileMessage="Deleted";workspaceFileContent="";workspaceFiles=activeWorkspaceId?.let { workspaceManager.resolve(it)?.let { ws -> WorkspaceFiles(ws.directory).list() } }.orEmpty() }
+                            .onFailure { workspaceFileMessage=it.message ?: "Delete failed" }
+                    }) { Text("Delete file") }
+                    if(workspaceFileMessage.isNotBlank()) Text(workspaceFileMessage)
+                }
+            }
+
+            Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Agent capabilities", style = MaterialTheme.typography.titleMedium)
                     capabilities.forEach { capability ->
@@ -222,7 +262,7 @@ private fun RunnerHome() {
                             onClick = {
                                 val message = prompt.trim()
                                 prompt = ""
-                                conversation.add("> " + message)
+                                conversation.add("> " + message)\n                                conversationRepository.save(conversation.toList())
                                 agentRunning = true
                                 try {
                                     val workspace = activeWorkspaceId?.let { workspaceManager.resolve(it)?.directory }
@@ -241,7 +281,7 @@ private fun RunnerHome() {
                                         },
                                         onFinished = { result ->
                                             scope.launch {
-                                                conversation.add("[exit " + result.exitCode + "]")
+                                                conversation.add("[exit " + result.exitCode + "]")\n                                                conversationRepository.save(conversation.toList())
                                                 tasks = tasks.map { if (it.id == task.id) it.copy(status = if (result.exitCode == 0) TaskStatus.SUCCEEDED else TaskStatus.FAILED, exitCode = result.exitCode, output = result.output.takeLast(32_000)) else it }
                                                 taskRepository.save(tasks)
                                                 agentRunning = false
@@ -260,7 +300,7 @@ private fun RunnerHome() {
                         if (agentRunning) {
                             OutlinedButton(onClick = {
                                 agentController.cancel()
-                                conversation.add("[stop requested]")
+                                conversation.add("[stop requested]")\n                                conversationRepository.save(conversation.toList())
                                 agentRunning = false
                             }) { Text("Stop") }
                             CircularProgressIndicator(modifier = Modifier.size(22.dp))
