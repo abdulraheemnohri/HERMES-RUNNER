@@ -120,6 +120,41 @@ private fun RunnerHome() {
                 }
             }
             Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Workspaces", style = MaterialTheme.typography.titleMedium)
+                    Text("Projects are stored inside the app-private sandbox.")
+                    OutlinedTextField(value = newWorkspaceName, onValueChange = { newWorkspaceName = it },
+                        label = { Text("New workspace name") }, modifier = Modifier.fillMaxWidth())
+                    Button(enabled = newWorkspaceName.isNotBlank(), onClick = {
+                        runCatching { workspaceManager.create(newWorkspaceName) }
+                            .onSuccess { created ->
+                                workspaces = workspaceManager.list()
+                                activeWorkspaceId = created.id
+                                workspacePrefs.edit().putString("active", created.id).apply()
+                                newWorkspaceName = ""
+                                workspaceMessage = "Created and selected: " + created.name
+                            }.onFailure { workspaceMessage = it.message ?: "Creation failed" }
+                    }) { Text("Create workspace") }
+                    workspaces.forEach { workspace ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column(Modifier.weight(1f)) {
+                                Text(workspace.name)
+                                Text(workspace.id.take(8), style = MaterialTheme.typography.labelSmall)
+                            }
+                            Button(onClick = {
+                                activeWorkspaceId = workspace.id
+                                workspacePrefs.edit().putString("active", workspace.id).apply()
+                                workspaceMessage = "Selected: " + workspace.name
+                            }) { Text(if (activeWorkspaceId == workspace.id) "Active" else "Select") }
+                        }
+                    }
+                    if (workspaceMessage.isNotBlank()) Text(workspaceMessage)
+                    Text("Selection persists across app restarts. Chat execution is not yet redirected into this workspace.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+
+            Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Agent capabilities", style = MaterialTheme.typography.titleMedium)
                     capabilities.forEach { capability ->
