@@ -2,6 +2,7 @@ package com.abdulraheem.hermesrunner.agent
 
 import com.abdulraheem.hermesrunner.runtime.HermesLauncher
 import com.abdulraheem.hermesrunner.runtime.RuntimeProcessSupervisor
+import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -16,6 +17,7 @@ class HermesAgentController(
 
     fun send(
         prompt: String,
+        workspace: File? = null,
         onOutput: (String) -> Unit,
         onFinished: (RuntimeProcessSupervisor.ProcessResult) -> Unit
     ) {
@@ -25,7 +27,7 @@ class HermesAgentController(
         try {
             // Upstream Hermes chat parser exposes --query and --oneshot.
             // --message is not a supported option.
-            val plan = launcher.createPlan(HermesCliCommand.oneShot(prompt))
+            val plan = launcher.createPlan(HermesCliCommand.oneShot(prompt), workspace)
             supervisor.start(
                 executable = plan.executable,
                 arguments = plan.arguments,
