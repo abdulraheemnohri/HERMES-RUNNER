@@ -112,7 +112,7 @@ private fun HermesRunnerApp() {
         BuildConfig.RUNTIME_PUBLIC_KEY_PEM.isNotBlank()
     val debianConfigured = BuildConfig.DEBIAN_MANIFEST_URL.isNotBlank() &&
         BuildConfig.DEBIAN_SIGNATURE_URL.isNotBlank() &&
-        BuildConfig.RUNTIME_PUBLIC_KEY_PEM.isNotBlank()
+        BuildConfig.DEBIAN_PUBLIC_KEY_PEM.isNotBlank()
 
     DisposableEffect(controller) { onDispose { controller.close() } }
     DisposableEffect(debianTerminal) { onDispose { debianTerminal.close() } }
@@ -749,7 +749,7 @@ private fun formatBytes(bytes: Long): String {
 private fun installConfiguredDebianEnvironment(appData: File): String = runCatching {
     val provisioner = DebianEnvironmentProvisioner(
         SignedDebianEnvironmentManifestClient(
-            DebianEnvironmentManifestVerifier(BuildConfig.RUNTIME_PUBLIC_KEY_PEM)
+            DebianEnvironmentManifestVerifier(BuildConfig.DEBIAN_PUBLIC_KEY_PEM)
         ),
         appData,
         android.os.Build.SUPPORTED_ABIS.firstOrNull().orEmpty()
