@@ -16,13 +16,16 @@ are ignored by Gson, so keep the signed schema stable):
   "prootArchiveUrl": "https://downloads.example.org/hermes/proot-android-arm64.zip",
   "prootArchiveSha256": "REPLACE_WITH_64_HEX_SHA256",
   "rootfsArchiveUrl": "https://downloads.example.org/hermes/debian-trixie-arm64.tar.xz",
-  "rootfsArchiveSha256": "REPLACE_WITH_64_HEX_SHA256"
+  "rootfsArchiveSha256": "REPLACE_WITH_64_HEX_SHA256",
+  "prootExecutablePaths": ["bin/proot", "libexec/proot/loader"]
 }
 ```
 
-The PRoot ZIP must contain an executable at `bin/proot`. Keep required shared
-libraries in the same ZIP and validate their ELF interpreter and dependencies
-on Android. A statically linked Android/Bionic PRoot build is preferred where
+The PRoot ZIP must contain an executable at `bin/proot`. The signed optional
+`prootExecutablePaths` list declares other executable support files such as
+`libexec/proot/loader`; if omitted, only `bin/proot` is declared. Keep required
+shared libraries in the same ZIP and validate their ELF interpreter and
+dependencies on Android. A statically linked Android/Bionic PRoot build is preferred where
 technically feasible. Do not package a generic Linux/glibc PRoot executable.
 
 The rootfs archive must expand directly into the Debian root directory and
