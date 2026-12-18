@@ -283,7 +283,7 @@ private fun RuntimeInstallCoordinator.Result.message(): String = when (this) {
 
 @Composable
 private fun DashboardScreen(
-    report: RuntimeDiagnostics.Report,
+    report: RuntimeDiagnosticsReport,
     installing: Boolean,
     installMessage: String,
     configured: Boolean,
@@ -457,7 +457,7 @@ private fun WorkspaceScreen(
 }
 
 @Composable
-private fun SystemScreen(report: RuntimeDiagnostics.Report, tasks: List<AgentTask>, onRefresh: () -> Unit, onClearTasks: () -> Unit) {
+private fun SystemScreen(report: RuntimeDiagnosticsReport, tasks: List<AgentTask>, onRefresh: () -> Unit, onClearTasks: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("SYSTEM HEALTH", color = Mint, fontSize = 10.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
         Text("Diagnostics", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
@@ -501,7 +501,7 @@ private fun SystemScreen(report: RuntimeDiagnostics.Report, tasks: List<AgentTas
 }
 
 @Composable
-private fun SettingsScreen(report: RuntimeDiagnostics.Report, configured: Boolean, message: String, installing: Boolean, onInstall: () -> Unit) {
+private fun SettingsScreen(report: RuntimeDiagnosticsReport, configured: Boolean, message: String, installing: Boolean, onInstall: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("PREFERENCES", color = Mint, fontSize = 10.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
         Text("Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
