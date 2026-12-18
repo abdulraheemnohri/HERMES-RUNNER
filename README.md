@@ -12,6 +12,9 @@ Termux application.
 ## Implemented
 
 - Kotlin + Jetpack Compose Android application (min SDK 26).
+- Futuristic dark control-center UI with Home, Agent, Files, System and Settings navigation.
+- Device/runtime status cards, signed-runtime provisioning state, task history and diagnostics views.
+- Native Hermes chat and app-private workspace file editor remain connected to the existing controllers.
 - App-private runtime, home, workspace and temporary directories.
 - Device ABI and storage diagnostics.
 - HTTPS runtime ZIP downloader with SHA-256 verification and bounded,
@@ -26,6 +29,10 @@ Termux application.
 - Android Keystore-backed encrypted provider-secret storage.
 - Bounded task journal and capability registry.
 - GitHub Actions unit-test and debug-APK build.
+
+## Debian + PRoot status
+
+The current implementation is **not yet a Debian/PRoot distribution**. It is an Android/Bionic runtime host with a signed-runtime bundle contract. A rootless Debian/PRoot environment requires a separately engineered and tested ARM64 PRoot executable, Debian rootfs distribution, mount emulation, linker/runtime compatibility, process supervision and lifecycle handling. The UI labels this integration as planned and does not report it as installed.
 
 ## Runtime availability: not ready yet
 
