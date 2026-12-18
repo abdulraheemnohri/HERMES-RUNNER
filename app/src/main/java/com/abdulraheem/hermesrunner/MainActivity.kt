@@ -470,9 +470,10 @@ private fun ChatScreen(
     ready: Boolean, conversation: List<String>, prompt: String, onPrompt: (String) -> Unit,
     running: Boolean, onSend: () -> Unit, onStop: () -> Unit
 ) {
+    val visibleConversation = conversation.takeLast(150)
     val listState = rememberLazyListState()
-    LaunchedEffect(conversation.size) {
-        if (conversation.isNotEmpty()) listState.animateScrollToItem(conversation.size - 1)
+    LaunchedEffect(visibleConversation.size, visibleConversation.lastOrNull()) {
+        if (visibleConversation.isNotEmpty()) listState.animateScrollToItem(visibleConversation.lastIndex)
     }
     Column(Modifier.fillMaxSize().imePadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -491,7 +492,7 @@ private fun ChatScreen(
                 }
             } else {
                 LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    items(conversation.takeLast(150)) { line ->
+                    items(visibleConversation) { line ->
                         val userLine = line.startsWith("> ")
                         Surface(color = if (userLine) Color(0xFF193A38) else PanelRaised,
                             shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
@@ -651,7 +652,7 @@ private fun SystemScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("debian@hermes:~", Modifier.weight(1f), color = Mint, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
                     TextButton(
-                        onClick = { clipboardManager.setText(AnnotatedString(terminalOutput.joinToString("\\n"))) },
+                        onClick = { clipboardManager.setText(AnnotatedString(terminalOutput.joinToString("\n"))) },
                         enabled = terminalOutput.isNotEmpty()
                     ) { Icon(Icons.Rounded.CopyAll, contentDescription = "Copy terminal output"); Text("COPY") }
                     StatusPill(if (terminalRunning) "RUNNING" else "STOPPED", if (terminalRunning) Mint else Muted)
