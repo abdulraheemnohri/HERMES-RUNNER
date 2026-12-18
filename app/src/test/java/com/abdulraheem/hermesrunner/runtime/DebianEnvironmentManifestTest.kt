@@ -60,4 +60,27 @@ class DebianEnvironmentManifestTest {
             assertTrue(expected.message.orEmpty().contains("signature"))
         }
     }
+    @Test
+    fun rejectsUnsafeExecutablePathInSignedManifest() {
+        val manifest = DebianEnvironmentManifest(
+            schemaVersion = 1,
+            version = "debian13-test",
+            distribution = "debian",
+            suite = "trixie",
+            architecture = "arm64",
+            androidAbi = "arm64-v8a",
+            prootArchiveUrl = "https://example.invalid/proot.zip",
+            prootArchiveSha256 = "a".repeat(64),
+            rootfsArchiveUrl = "https://example.invalid/rootfs.tar.xz",
+            rootfsArchiveSha256 = "b".repeat(64),
+            prootExecutablePaths = listOf("bin/proot", "../../outside")
+        )
+        try {
+            manifest.validate("arm64-v8a")
+            throw AssertionError("Unsafe executable path must be rejected")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(expected.message.orEmpty().contains("unsafe path"))
+        }
+    }
+
 }
