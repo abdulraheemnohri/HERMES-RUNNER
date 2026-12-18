@@ -114,7 +114,7 @@ class DebianRootfsInstaller(
         }
     }
 
-    private fun extractTarXz(archive: File, destination: File): Pair<Long, Int> {
+    internal fun extractTarXz(archive: File, destination: File): Pair<Long, Int> {
         check(destination.mkdirs() || destination.isDirectory) { "Cannot create rootfs staging directory" }
         val root = destination.toPath().toAbsolutePath().normalize()
         val pendingLinks = mutableListOf<PendingHardLink>()
