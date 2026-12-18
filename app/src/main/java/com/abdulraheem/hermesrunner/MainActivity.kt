@@ -570,7 +570,11 @@ private fun WorkspaceScreen(
         }
         Surface(color = Panel, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (files.isEmpty()) Text("No files loaded. Select a workspace and refresh.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                if (files.isEmpty()) Text(
+                    if (activeId == null) "Create or select a workspace to browse files."
+                    else "This folder is empty. Enter a relative file path below to create a file.",
+                    color = Muted, style = MaterialTheme.typography.bodySmall
+                )
                 files.forEach { entry ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(if (entry.directory) Icons.Rounded.Folder else Icons.Rounded.Description, null, tint = Blue)
