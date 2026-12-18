@@ -186,7 +186,9 @@ class DebianRootfsInstaller(
             require(isInsideRoot(root, source.toFile().canonicalFile.toPath())) {
                 "Hard link target escapes rootfs"
             }
-            require(Files.isRegularFile(source)) { "Hard link target is missing: ${link.targetName}" }
+            require(Files.isRegularFile(source) && !Files.isSymbolicLink(source)) {
+                "Hard link target is missing or is not a regular file: ${link.targetName}"
+            }
             require(!Files.exists(link.destination)) { "Hard link destination already exists" }
             Files.createLink(link.destination, source)
         }
@@ -214,7 +216,7 @@ class DebianRootfsInstaller(
         require(!Files.exists(link, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
             "Duplicate TAR symlink path"
         }
-        val relativeTarget = link.parent.relativize(resolved)
+        val relativeTarget = link.parent.relativize(resolved).let { if (it.toString().isEmpty()) Path.of(".") else it }
         Files.createSymbolicLink(link, relativeTarget)
     }
 
