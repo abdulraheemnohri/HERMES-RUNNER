@@ -36,7 +36,7 @@ class DebianRootfsInstallerTest {
             TarArchiveEntry("etc/os-release") to "ID=debian\n".toByteArray(),
             TarArchiveEntry("usr/") to byteArrayOf(),
             TarArchiveEntry("usr/bin/") to byteArrayOf(),
-            TarArchiveEntry("bin").apply { linkName = "/usr/bin"; setLinkFlag(TarArchiveEntry.LF_SYMLINK) } to byteArrayOf(),
+            TarArchiveEntry("bin", TarArchiveEntry.LF_SYMLINK).apply { linkName = "/usr/bin" } to byteArrayOf(),
             TarArchiveEntry("usr/bin/sh") to "#!/bin/sh\n".toByteArray()
         ))
         val root = Files.createTempDirectory("debian-rootfs-out").toFile()
@@ -77,9 +77,8 @@ class DebianRootfsInstallerTest {
     @Test
     fun rejectsSymlinkTargetsOutsideRoot() {
         val archive = archive(listOf(
-            TarArchiveEntry("escape").apply {
+            TarArchiveEntry("escape", TarArchiveEntry.LF_SYMLINK).apply {
                 linkName = "../../outside"
-                setLinkFlag(TarArchiveEntry.LF_SYMLINK)
             } to byteArrayOf()
         ))
         val root = Files.createTempDirectory("debian-rootfs-out").toFile()
