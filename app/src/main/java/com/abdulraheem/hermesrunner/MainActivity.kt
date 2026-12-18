@@ -108,14 +108,15 @@ private fun HermesRunnerApp() {
     var activeWorkspaceId by remember { mutableStateOf(workspacePrefs.getString("active", null)) }
     var workspaceName by remember { mutableStateOf("") }
     var filePath by remember { mutableStateOf("") }
+    var fileDirectory by remember { mutableStateOf("") }
     var fileContent by remember { mutableStateOf("") }
     var fileMessage by remember { mutableStateOf("") }
     var files by remember { mutableStateOf(emptyList<WorkspaceFiles.Entry>()) }
     var tasks by remember { mutableStateOf(taskRepository.load()) }
     val conversation = remember { mutableStateListOf<String>().apply { addAll(conversationRepository.load()) } }
-    LaunchedEffect(activeWorkspaceId) {
+    LaunchedEffect(activeWorkspaceId, fileDirectory) {
         files = activeWorkspaceId?.let { id ->
-            workspaceManager.resolve(id)?.let { WorkspaceFiles(it.directory).list() }
+            workspaceManager.resolve(id)?.let { WorkspaceFiles(it.directory).list(fileDirectory) }
         }.orEmpty()
     }
     var prompt by remember { mutableStateOf("") }
@@ -308,6 +309,7 @@ private fun HermesRunnerApp() {
                 )
                 Destination.WORKSPACE -> WorkspaceScreen(
                     workspaces = workspaces, activeId = activeWorkspaceId, newName = workspaceName,
+                    directory = fileDirectory, onDirectory = { path -> fileDirectory = path; filePath = ""; fileContent = "" },
                     onName = { workspaceName = it },
                     onCreate = {
                         runCatching { workspaceManager.create(workspaceName) }
@@ -317,6 +319,7 @@ private fun HermesRunnerApp() {
                                 workspacePrefs.edit().putString("active", created.id).apply()
                                 workspaceName = ""
                                 filePath = ""
+                                fileDirectory = ""
                                 fileContent = ""
                                 files = WorkspaceFiles(created.directory).list()
                                 fileMessage = "Created and selected ${created.name}"
@@ -326,13 +329,14 @@ private fun HermesRunnerApp() {
                         activeWorkspaceId = id
                         workspacePrefs.edit().putString("active", id).apply()
                         filePath = ""
+                        fileDirectory = ""
                         fileContent = ""
                         files = workspaceManager.resolve(id)?.let { WorkspaceFiles(it.directory).list() }.orEmpty()
                     },
                     files = files, path = filePath, content = fileContent,
                     onPath = { filePath = it }, onContent = { fileContent = it },
                     message = fileMessage,
-                    onRefresh = { files = activeWorkspaceId?.let { workspaceManager.resolve(it)?.let { ws -> WorkspaceFiles(ws.directory).list() } }.orEmpty() },
+                    onRefresh = { files = activeWorkspaceId?.let { workspaceManager.resolve(it)?.let { ws -> WorkspaceFiles(ws.directory).list(fileDirectory) } }.orEmpty() },
                     onOpen = { name ->
                         runCatching { activeWorkspaceId?.let { workspaceManager.resolve(it)?.let { ws -> WorkspaceFiles(ws.directory).read(name) } } ?: "" }
                             .onSuccess { filePath = name; fileContent = it; fileMessage = "Opened $name" }
@@ -340,7 +344,7 @@ private fun HermesRunnerApp() {
                     },
                     onSave = {
                         runCatching { activeWorkspaceId?.let { workspaceManager.resolve(it)?.let { ws -> WorkspaceFiles(ws.directory).write(filePath, fileContent) } } ?: error("Select a workspace first") }
-                            .onSuccess { fileMessage = "Saved $filePath"; files = activeWorkspaceId?.let { workspaceManager.resolve(it)?.let { ws -> WorkspaceFiles(ws.directory).list() } }.orEmpty() }
+                            .onSuccess { fileMessage = "Saved $filePath"; files = activeWorkspaceId?.let { workspaceManager.resolve(it)?.let { ws -> WorkspaceFiles(ws.directory).list(fileDirectory) } }.orEmpty() }
                             .onFailure { fileMessage = it.message ?: "Save failed" }
                     }
                 )
@@ -526,7 +530,8 @@ private fun ChatScreen(
 @Composable
 private fun WorkspaceScreen(
     workspaces: List<WorkspaceManager.Workspace>, activeId: String?, newName: String, onName: (String) -> Unit,
-    onCreate: () -> Unit, onSelect: (String) -> Unit, files: List<WorkspaceFiles.Entry>,
+    onCreate: () -> Unit, onSelect: (String) -> Unit, directory: String, onDirectory: (String) -> Unit,
+    files: List<WorkspaceFiles.Entry>,
     path: String, content: String, onPath: (String) -> Unit, onContent: (String) -> Unit,
     message: String, onRefresh: () -> Unit, onOpen: (String) -> Unit, onSave: () -> Unit
 ) {
@@ -554,7 +559,13 @@ private fun WorkspaceScreen(
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("FILES", Modifier.weight(1f), color = Muted, fontSize = 10.sp, letterSpacing = 1.6.sp, fontWeight = FontWeight.Bold)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("FILES", color = Muted, fontSize = 10.sp, letterSpacing = 1.6.sp, fontWeight = FontWeight.Bold)
+                Text("/" + directory, color = Color.White, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+            }
+            TextButton(onClick = { onDirectory(directory.substringBeforeLast('/', "")) }, enabled = activeId != null && directory.isNotBlank()) {
+                Icon(Icons.Rounded.ArrowUpward, null); Text("UP")
+            }
             TextButton(onClick = onRefresh, enabled = activeId != null) { Icon(Icons.Rounded.Refresh, null); Text("REFRESH") }
         }
         Surface(color = Panel, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
@@ -565,7 +576,10 @@ private fun WorkspaceScreen(
                         Icon(if (entry.directory) Icons.Rounded.Folder else Icons.Rounded.Description, null, tint = Blue)
                         Text(entry.name + if (entry.directory) "/" else "", Modifier.weight(1f).padding(start = 8.dp),
                             maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp)
-                        if (!entry.directory) TextButton(onClick = { onOpen(entry.name) }) { Text("OPEN") }
+                        TextButton(onClick = {
+                            val relative = listOf(directory, entry.name).filter { it.isNotBlank() }.joinToString("/")
+                            if (entry.directory) onDirectory(relative) else onOpen(relative)
+                        }) { Text(if (entry.directory) "OPEN" else "EDIT") }
                     }
                 }
             }
