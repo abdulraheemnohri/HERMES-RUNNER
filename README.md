@@ -16,6 +16,7 @@ Termux application.
 - Adaptive phone/tablet navigation (bottom bar on compact screens, navigation rail on wide screens) with a centered large-screen content column.
 - Chat UX includes keyboard-aware composition, IME Send handling, bounded auto-following conversation history and live process output.
 - Workspace selection restores the active file list and clears stale editor state when switching projects; terminal output can be copied as plain text.
+- Workspace browser supports nested directory navigation, parent-folder navigation, and editing files by workspace-relative path.
 - Device/runtime status cards, signed-runtime provisioning state, task history and diagnostics views.
 - Native Hermes chat and app-private workspace file editor remain connected to the existing controllers.
 - App-private runtime, home, workspace and temporary directories.
