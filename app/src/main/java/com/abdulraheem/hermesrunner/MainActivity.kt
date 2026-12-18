@@ -75,6 +75,9 @@ private enum class Destination(val label: String) {
 private fun HermesRunnerApp() {
     val context = LocalContext.current
     val runtime = remember(context) { HermesRuntime(context) }
+    val debianBase = remember(context) { File(context.noBackupFilesDir, "debian") }
+    val debianRuntime = remember(context) { ProotDebianRuntime(debianBase, File(debianBase, "bin/proot"), File(debianBase, "rootfs")) }
+    val debianTerminal = remember(debianRuntime) { DebianTerminalController(debianRuntime) }
     val workspaceManager = remember(context) { WorkspaceManager(context.filesDir) }
     val workspacePrefs = remember(context) { context.getSharedPreferences("workspace-selection", 0) }
     val taskRepository = remember(context) { TaskRepository(File(context.filesDir, "task-journal.properties")) }
@@ -84,6 +87,10 @@ private fun HermesRunnerApp() {
 
     var destination by remember { mutableStateOf(Destination.HOME) }
     var report by remember(context) { mutableStateOf(RuntimeDiagnostics(context).inspect()) }
+    var debianStatus by remember(debianRuntime) { mutableStateOf(debianRuntime.inspect()) }
+    val terminalOutput = remember { mutableStateListOf<String>() }
+    var terminalInput by remember { mutableStateOf("") }
+    var terminalRunning by remember { mutableStateOf(false) }
     var installing by remember { mutableStateOf(false) }
     var installMessage by remember { mutableStateOf("Runtime is not installed") }
     var workspaces by remember { mutableStateOf(workspaceManager.list()) }
@@ -103,6 +110,7 @@ private fun HermesRunnerApp() {
         BuildConfig.RUNTIME_PUBLIC_KEY_PEM.isNotBlank()
 
     DisposableEffect(controller) { onDispose { controller.close() } }
+    DisposableEffect(debianTerminal) { onDispose { debianTerminal.close() } }
 
     LaunchedEffect(configured) {
         if (configured && (!runtime.isInstalled() || runtime.locateHermesCli() == null)) {
@@ -115,7 +123,7 @@ private fun HermesRunnerApp() {
         }
     }
 
-    fun refreshDiagnostics() { report = RuntimeDiagnostics(context).inspect() }
+    fun refreshDiagnostics() { report = RuntimeDiagnostics(context).inspect(); debianStatus = debianRuntime.inspect() }
     fun installRuntime() {
         if (!configured || installing) return
         installing = true
@@ -267,9 +275,41 @@ private fun HermesRunnerApp() {
                             .onFailure { fileMessage = it.message ?: "Save failed" }
                     }
                 )
-                Destination.SYSTEM -> SystemScreen(report, tasks, onRefresh = ::refreshDiagnostics, onClearTasks = {
+                Destination.SYSTEM -> SystemScreen(
+                    report = report,
+                    tasks = tasks,
+                    debianStatus = debianStatus,
+                    terminalOutput = terminalOutput,
+                    terminalInput = terminalInput,
+                    terminalRunning = terminalRunning,
+                    onTerminalInput = { terminalInput = it },
+                    onTerminalStart = {
+                        runCatching {
+                            terminalOutput.clear()
+                            terminalOutput.add("Starting Debian PRoot shell…")
+                            debianTerminal.start(
+                                onStarted = { scope.launch { terminalRunning = true; terminalOutput.add("[Debian shell ready]") } },
+                                onOutput = { line -> scope.launch { terminalOutput.add(line); while (terminalOutput.size > 500) terminalOutput.removeAt(0) } },
+                                onExit = { result -> scope.launch {
+                                    terminalRunning = false
+                                    terminalOutput.add("[process exited: ${result.exitCode}]")
+                                } }
+                            )
+                        }.onFailure { terminalOutput.add("Launch blocked: ${it.message ?: it.javaClass.simpleName}") }
+                    },
+                    onTerminalSend = {
+                        val line = terminalInput
+                        if (line.isNotBlank() && terminalRunning) {
+                            runCatching { debianTerminal.sendLine(line); terminalInput = "" }
+                                .onFailure { terminalOutput.add("Input error: ${it.message}") }
+                        }
+                    },
+                    onTerminalStop = { debianTerminal.stop(); terminalRunning = false; terminalOutput.add("[stop requested]") },
+                    onRefresh = ::refreshDiagnostics,
+                    onClearTasks = {
                     tasks = emptyList(); taskRepository.save(tasks)
-                })
+                }
+                )
                 Destination.SETTINGS -> SettingsScreen(report, configured, installMessage, installing, ::installRuntime)
             }
         }
