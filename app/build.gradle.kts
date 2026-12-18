@@ -14,6 +14,12 @@ val debianManifestUrl = providers.gradleProperty("HERMES_DEBIAN_MANIFEST_URL")
     .orElse(providers.environmentVariable("HERMES_DEBIAN_MANIFEST_URL")).getOrElse("")
 val debianSignatureUrl = providers.gradleProperty("HERMES_DEBIAN_SIGNATURE_URL")
     .orElse(providers.environmentVariable("HERMES_DEBIAN_SIGNATURE_URL")).getOrElse("")
+val debianPublicKeyPem = providers.gradleProperty("HERMES_DEBIAN_PUBLIC_KEY_PEM")
+    .orElse(providers.environmentVariable("HERMES_DEBIAN_PUBLIC_KEY_PEM")).getOrElse("")
+val escapedDebianPublicKey = debianPublicKeyPem
+    .replace("\\", "\\\\")
+    .replace("\\\"", "\\\\\"")
+    .replace("\\n", "\\\\n")
 val escapedPublicKey = runtimePublicKeyPem
     .replace("\\", "\\\\")
     .replace("\"", "\\\"")
@@ -34,6 +40,7 @@ android {
         buildConfigField("String", "RUNTIME_PUBLIC_KEY_PEM", "\"$escapedPublicKey\"")
         buildConfigField("String", "DEBIAN_MANIFEST_URL", "\"$debianManifestUrl\"")
         buildConfigField("String", "DEBIAN_SIGNATURE_URL", "\"$debianSignatureUrl\"")
+        buildConfigField("String", "DEBIAN_PUBLIC_KEY_PEM", "\"$escapedDebianPublicKey\"")
     }
     buildFeatures {
         compose = true
