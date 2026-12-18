@@ -33,7 +33,8 @@ class ProotDebianRuntime(
     )
 
     fun inspect(): Status {
-        val binaryOk = prootExecutable.isFile && prootExecutable.canExecute()
+        val environmentMarker = File(appData, ".hermes-debian-environment")
+        val binaryOk = prootExecutable.isFile && prootExecutable.canExecute() && environmentMarker.isFile
         val rootOk = rootfs.isDirectory &&
             File(rootfs, "etc").isDirectory &&
             File(rootfs, "usr").isDirectory &&
@@ -49,7 +50,7 @@ class ProotDebianRuntime(
             !rootOk -> "Debian root filesystem is not installed"
             !releaseOk -> "Debian release metadata is missing"
             !homeOk -> "Private Debian home directory is not writable"
-            else -> "Debian userspace is ready for a PRoot smoke test"
+            else -> "Signed Debian + PRoot environment is installed; run guest smoke tests"
         }
         return Status(binaryOk, rootOk, releaseOk, homeOk, ready, detail)
     }
