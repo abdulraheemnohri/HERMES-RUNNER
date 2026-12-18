@@ -42,7 +42,7 @@ Configure these Gradle properties or environment variables:
 
 - `HERMES_DEBIAN_MANIFEST_URL`
 - `HERMES_DEBIAN_SIGNATURE_URL`
-- `HERMES_RUNTIME_PUBLIC_KEY_PEM`
+- `HERMES_DEBIAN_PUBLIC_KEY_PEM`
 
 The signature is a raw RSA/SHA-256 signature over the exact UTF-8 bytes of the
 manifest. The public key is compiled into the app. Never put the private key
