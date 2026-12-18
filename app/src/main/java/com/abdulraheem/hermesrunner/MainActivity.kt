@@ -13,6 +13,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -22,6 +25,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import com.abdulraheem.hermesrunner.agent.*
 import com.abdulraheem.hermesrunner.runtime.*
 import com.abdulraheem.hermesrunner.workspace.*
@@ -104,6 +112,11 @@ private fun HermesRunnerApp() {
     var files by remember { mutableStateOf(emptyList<WorkspaceFiles.Entry>()) }
     var tasks by remember { mutableStateOf(taskRepository.load()) }
     val conversation = remember { mutableStateListOf<String>().apply { addAll(conversationRepository.load()) } }
+    LaunchedEffect(activeWorkspaceId) {
+        files = activeWorkspaceId?.let { id ->
+            workspaceManager.resolve(id)?.let { WorkspaceFiles(it.directory).list() }
+        }.orEmpty()
+    }
     var prompt by remember { mutableStateOf("") }
     var agentRunning by remember { mutableStateOf(false) }
 
@@ -270,12 +283,17 @@ private fun HermesRunnerApp() {
                                 activeWorkspaceId = created.id
                                 workspacePrefs.edit().putString("active", created.id).apply()
                                 workspaceName = ""
+                                filePath = ""
+                                fileContent = ""
+                                files = WorkspaceFiles(created.directory).list()
                                 fileMessage = "Created and selected ${created.name}"
                             }.onFailure { fileMessage = it.message ?: "Workspace creation failed" }
                     },
                     onSelect = { id ->
                         activeWorkspaceId = id
                         workspacePrefs.edit().putString("active", id).apply()
+                        filePath = ""
+                        fileContent = ""
                         files = workspaceManager.resolve(id)?.let { WorkspaceFiles(it.directory).list() }.orEmpty()
                     },
                     files = files, path = filePath, content = fileContent,
@@ -417,7 +435,11 @@ private fun ChatScreen(
     ready: Boolean, conversation: List<String>, prompt: String, onPrompt: (String) -> Unit,
     running: Boolean, onSend: () -> Unit, onStop: () -> Unit
 ) {
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(conversation.size) {
+        if (conversation.isNotEmpty()) listState.animateScrollToItem(conversation.size - 1)
+    }
+    Column(Modifier.fillMaxSize().imePadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("AGENT CONSOLE", color = Mint, fontSize = 10.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
             Text("Conversation", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
@@ -433,8 +455,8 @@ private fun ChatScreen(
                     Text("Your Hermes conversation will appear here.", color = Muted, style = MaterialTheme.typography.bodySmall)
                 }
             } else {
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    conversation.takeLast(150).forEach { line ->
+                LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    items(conversation.takeLast(150)) { line ->
                         val userLine = line.startsWith("> ")
                         Surface(color = if (userLine) Color(0xFF193A38) else PanelRaised,
                             shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
@@ -446,7 +468,9 @@ private fun ChatScreen(
             }
         }
         OutlinedTextField(value = prompt, onValueChange = onPrompt, modifier = Modifier.fillMaxWidth(),
-            enabled = ready && !running, placeholder = { Text("Message Hermes…") },
+            enabled = ready && !running, placeholder = { Text("Message Hermes…") }, maxLines = 4,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+            keyboardActions = KeyboardActions(onSend = { if (ready && !running && prompt.isNotBlank()) onSend() }),
             shape = RoundedCornerShape(16.dp), colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = Mint, unfocusedBorderColor = Line, focusedTextColor = Color.White,
                 unfocusedTextColor = Color.White, focusedContainerColor = Panel, unfocusedContainerColor = Panel
@@ -537,6 +561,7 @@ private fun SystemScreen(
     onRefresh: () -> Unit,
     onClearTasks: () -> Unit
 ) {
+    val clipboardManager = LocalClipboardManager.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("SYSTEM HEALTH", color = Mint, fontSize = 10.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
         Text("Diagnostics", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
@@ -590,6 +615,10 @@ private fun SystemScreen(
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("debian@hermes:~", Modifier.weight(1f), color = Mint, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                    TextButton(
+                        onClick = { clipboardManager.setText(AnnotatedString(terminalOutput.joinToString("\\n"))) },
+                        enabled = terminalOutput.isNotEmpty()
+                    ) { Icon(Icons.Rounded.CopyAll, contentDescription = "Copy terminal output"); Text("COPY") }
                     StatusPill(if (terminalRunning) "RUNNING" else "STOPPED", if (terminalRunning) Mint else Muted)
                 }
                 Column(
