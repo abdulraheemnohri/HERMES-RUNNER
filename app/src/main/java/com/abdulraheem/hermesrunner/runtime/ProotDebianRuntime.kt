@@ -33,9 +33,14 @@ class ProotDebianRuntime(
     )
 
     fun inspect(): Status {
+        val appRoot = appData.canonicalFile
+        fun isAppPrivate(file: File): Boolean = runCatching {
+            val path = file.canonicalFile.toPath()
+            path.startsWith(appRoot.toPath())
+        }.getOrDefault(false)
         val environmentMarker = File(appData, ".hermes-debian-environment")
-        val binaryOk = prootExecutable.isFile && prootExecutable.canExecute() && environmentMarker.isFile
-        val rootOk = rootfs.isDirectory &&
+        val binaryOk = isAppPrivate(prootExecutable) && prootExecutable.isFile && prootExecutable.canExecute() && environmentMarker.isFile
+        val rootOk = isAppPrivate(rootfs) && rootfs.isDirectory &&
             File(rootfs, "etc").isDirectory &&
             File(rootfs, "usr").isDirectory &&
             File(rootfs, "bin").exists()
@@ -43,7 +48,7 @@ class ProotDebianRuntime(
         val releaseOk = releaseFile.isFile &&
             runCatching { releaseFile.readText().contains("ID=debian") }.getOrDefault(false) &&
             File(rootfs, ".hermes-debian-rootfs").isFile
-        val homeOk = (home.mkdirs() || home.isDirectory) && home.canWrite()
+        val homeOk = isAppPrivate(home) && (home.mkdirs() || home.isDirectory) && home.canWrite()
         val ready = binaryOk && rootOk && releaseOk && homeOk
         val detail = when {
             !binaryOk -> "Verified ARM64 PRoot executable is not installed"
@@ -79,7 +84,8 @@ class ProotDebianRuntime(
         require(command.none { it.indexOf('\u0000') >= 0 }) { "NUL is not allowed in guest arguments" }
         val status = inspect()
         check(status.ready) { status.detail }
-        check((tmp.mkdirs() || tmp.isDirectory) && tmp.canWrite()) { "Private Debian tmp is not writable" }
+        check(tmp.canonicalFile.toPath().startsWith(appData.canonicalFile.toPath()) &&
+            (tmp.mkdirs() || tmp.isDirectory) && tmp.canWrite()) { "Private Debian tmp is not writable" }
 
         val guestHome = "/root"
         val guestTmp = "/tmp"
