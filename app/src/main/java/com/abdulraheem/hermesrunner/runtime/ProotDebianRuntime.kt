@@ -38,7 +38,10 @@ class ProotDebianRuntime(
             File(rootfs, "etc").isDirectory &&
             File(rootfs, "usr").isDirectory &&
             File(rootfs, "bin").exists()
-        val releaseOk = File(rootfs, "etc/os-release").isFile
+        val releaseFile = File(rootfs, "etc/os-release")
+        val releaseOk = releaseFile.isFile &&
+            runCatching { releaseFile.readText().contains("ID=debian") }.getOrDefault(false) &&
+            File(rootfs, ".hermes-debian-rootfs").isFile
         val homeOk = (home.mkdirs() || home.isDirectory) && home.canWrite()
         val ready = binaryOk && rootOk && releaseOk && homeOk
         val detail = when {
@@ -79,6 +82,7 @@ class ProotDebianRuntime(
         val guestTmp = "/tmp"
         val args = mutableListOf(
             "--link2symlink",
+            "--kill-on-exit",
             "-0",
             "-r", rootfs.absolutePath,
             "-b", "${home.absolutePath}:$guestHome",
