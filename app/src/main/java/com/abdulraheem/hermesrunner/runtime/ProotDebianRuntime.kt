@@ -58,7 +58,8 @@ class ProotDebianRuntime(
         supervisor: RuntimeProcessSupervisor,
         command: List<String> = listOf("/bin/bash", "--login"),
         onOutput: (String) -> Unit,
-        onExit: (RuntimeProcessSupervisor.ProcessResult) -> Unit
+        onExit: (RuntimeProcessSupervisor.ProcessResult) -> Unit,
+        onStarted: (() -> Unit)? = null
     ) {
         val plan = createShellPlan(command)
         supervisor.start(
@@ -67,7 +68,8 @@ class ProotDebianRuntime(
             workingDirectory = plan.workingDirectory,
             environment = plan.environment,
             onOutput = onOutput,
-            onExit = onExit
+            onExit = onExit,
+            onStarted = onStarted
         )
     }
 
