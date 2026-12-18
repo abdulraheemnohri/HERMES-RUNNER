@@ -45,9 +45,13 @@ class DebianRootfsInstaller(
         val archive = File(parent, ".debian-rootfs.download")
         val staging = File(parent, ".debian-rootfs.staging")
         val backup = File(parent, ".debian-rootfs.backup")
+        if (!rootfsDirectory.exists() && backup.exists()) {
+            check(backup.renameTo(rootfsDirectory)) { "Could not recover previous Debian rootfs" }
+        } else if (rootfsDirectory.exists()) {
+            deleteTree(backup)
+        }
         deleteTree(archive)
         deleteTree(staging)
-        deleteTree(backup)
 
         try {
             download(url, archive)
