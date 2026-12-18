@@ -51,6 +51,23 @@ class ProotDebianRuntime(
         return Status(binaryOk, rootOk, releaseOk, homeOk, ready, detail)
     }
 
+    fun startShell(
+        supervisor: RuntimeProcessSupervisor,
+        command: List<String> = listOf("/bin/bash", "--login"),
+        onOutput: (String) -> Unit,
+        onExit: (RuntimeProcessSupervisor.ProcessResult) -> Unit
+    ) {
+        val plan = createShellPlan(command)
+        supervisor.start(
+            executable = plan.executable,
+            arguments = plan.arguments,
+            workingDirectory = plan.workingDirectory,
+            environment = plan.environment,
+            onOutput = onOutput,
+            onExit = onExit
+        )
+    }
+
     fun createShellPlan(command: List<String> = listOf("/bin/bash", "--login")): LaunchPlan {
         require(command.isNotEmpty()) { "Guest command cannot be empty" }
         require(command.none { it.indexOf('\u0000') >= 0 }) { "NUL is not allowed in guest arguments" }
