@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
@@ -191,31 +192,63 @@ private fun HermesRunnerApp() {
             )
         },
         bottomBar = {
-            NavigationBar(containerColor = Panel, contentColor = Color.White) {
-                Destination.values().forEach { item ->
-                    val icon = when (item) {
-                        Destination.HOME -> Icons.Rounded.SpaceDashboard
-                        Destination.CHAT -> Icons.Rounded.SmartToy
-                        Destination.WORKSPACE -> Icons.Rounded.Folder
-                        Destination.SYSTEM -> Icons.Rounded.MonitorHeart
-                        Destination.SETTINGS -> Icons.Rounded.Tune
-                    }
-                    NavigationBarItem(
-                        selected = destination == item,
-                        onClick = { destination = item },
-                        icon = { Icon(icon, item.label) },
-                        label = { Text(item.label, fontSize = 10.sp) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Mint, selectedTextColor = Mint,
-                            indicatorColor = Color(0xFF203A3B), unselectedIconColor = Muted,
-                            unselectedTextColor = Muted
+            if (LocalConfiguration.current.screenWidthDp < 600) {
+                NavigationBar(containerColor = Panel, contentColor = Color.White) {
+                    Destination.values().forEach { item ->
+                        val icon = when (item) {
+                            Destination.HOME -> Icons.Rounded.SpaceDashboard
+                            Destination.CHAT -> Icons.Rounded.SmartToy
+                            Destination.WORKSPACE -> Icons.Rounded.Folder
+                            Destination.SYSTEM -> Icons.Rounded.MonitorHeart
+                            Destination.SETTINGS -> Icons.Rounded.Tune
+                        }
+                        NavigationBarItem(
+                            selected = destination == item,
+                            onClick = { destination = item },
+                            icon = { Icon(icon, item.label) },
+                            label = { Text(item.label, fontSize = 10.sp) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = Mint, selectedTextColor = Mint,
+                                indicatorColor = Color(0xFF203A3B), unselectedIconColor = Muted,
+                                unselectedTextColor = Muted
+                            )
                         )
-                    )
+                    }
                 }
+            } else {
+                Spacer(Modifier.height(0.dp))
             }
         }
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
+            Row(Modifier.fillMaxSize()) {
+                if (LocalConfiguration.current.screenWidthDp >= 600) {
+                    NavigationRail(containerColor = Panel) {
+                        Destination.values().forEach { item ->
+                            val icon = when (item) {
+                                Destination.HOME -> Icons.Rounded.SpaceDashboard
+                                Destination.CHAT -> Icons.Rounded.SmartToy
+                                Destination.WORKSPACE -> Icons.Rounded.Folder
+                                Destination.SYSTEM -> Icons.Rounded.MonitorHeart
+                                Destination.SETTINGS -> Icons.Rounded.Tune
+                            }
+                            NavigationRailItem(
+                                selected = destination == item,
+                                onClick = { destination = item },
+                                icon = { Icon(icon, item.label) },
+                                label = { Text(item.label, fontSize = 10.sp) },
+                                alwaysShowLabel = false,
+                                colors = NavigationRailItemDefaults.colors(
+                                    selectedIconColor = Mint, selectedTextColor = Mint,
+                                    indicatorColor = Color(0xFF203A3B),
+                                    unselectedIconColor = Muted, unselectedTextColor = Muted
+                                )
+                            )
+                        }
+                    }
+                }
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.fillMaxWidth().widthIn(max = 1000.dp).fillMaxHeight()) {
             when (destination) {
                 Destination.HOME -> DashboardScreen(
                     report = report, installing = installing, installMessage = installMessage,
@@ -351,6 +384,8 @@ private fun HermesRunnerApp() {
                 }
                 )
                 Destination.SETTINGS -> SettingsScreen(report, configured, installMessage, installing, ::installRuntime)
+                    }
+                }
             }
         }
     }
