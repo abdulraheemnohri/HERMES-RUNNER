@@ -7,6 +7,7 @@ import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.nio.file.Files
 import java.util.zip.ZipInputStream
 
 /**
@@ -182,7 +183,11 @@ class RuntimePayloadInstaller(
     }
 
     private fun deleteRecursively(file: File) {
-        if (file.isDirectory) file.listFiles()?.forEach(::deleteRecursively)
-        if (file.exists()) check(file.delete()) { "Cannot remove temporary runtime data" }
+        if (file.isDirectory && !Files.isSymbolicLink(file.toPath())) {
+            file.listFiles()?.forEach(::deleteRecursively)
+        }
+        if (file.exists() || Files.isSymbolicLink(file.toPath())) {
+            check(file.delete()) { "Cannot remove temporary runtime data" }
+        }
     }
 }
