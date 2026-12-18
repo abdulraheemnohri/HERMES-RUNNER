@@ -47,10 +47,14 @@ class RuntimePayloadInstaller(
         check(parent.mkdirs() || parent.isDirectory) { "Cannot create runtime parent" }
         val download = File(parent, ".runtime-${payload.version}.download")
         val staging = File(parent, ".runtime-${payload.version}.staging")
-        val backup = File(parent, ".runtime-${payload.version}.backup")
+        val backup = File(parent, ".${runtimeRoot.name}.backup")
+        if (!runtimeRoot.exists() && backup.exists()) {
+            check(backup.renameTo(runtimeRoot)) { "Could not recover previous runtime installation" }
+        } else if (runtimeRoot.exists()) {
+            deleteRecursively(backup)
+        }
         deleteRecursively(download)
         deleteRecursively(staging)
-        deleteRecursively(backup)
 
         try {
             download(payload.url, download)
