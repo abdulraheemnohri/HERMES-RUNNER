@@ -55,11 +55,10 @@ Set these Gradle properties or environment variables in the release build:
 
 - `HERMES_DEBIAN_MANIFEST_URL`
 - `HERMES_DEBIAN_SIGNATURE_URL`
-- `HERMES_RUNTIME_PUBLIC_KEY_PEM`
+- `HERMES_DEBIAN_PUBLIC_KEY_PEM`
 
-The final property is currently shared with the Android Hermes runtime release
-trust key. For production, use a dedicated Debian signing key and a separate
-BuildConfig field before publishing independent release channels.
+Use a dedicated Debian release key, separate from the Android Hermes runtime
+release key. Never reuse a private key across independent release channels.
 
 ## Release gates
 
