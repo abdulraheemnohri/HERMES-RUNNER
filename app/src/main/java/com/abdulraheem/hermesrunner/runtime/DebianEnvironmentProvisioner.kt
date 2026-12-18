@@ -3,7 +3,6 @@ package com.abdulraheem.hermesrunner.runtime
 import com.google.gson.Gson
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.KeyFactory
@@ -57,7 +56,7 @@ class DebianEnvironmentManifestVerifier(
         val keyText = publicKeyPem
             .replace("-----BEGIN PUBLIC KEY-----", "")
             .replace("-----END PUBLIC KEY-----", "")
-            .filterNot(Char::isWhitespace)
+            .filterNot { it.isWhitespace() }
         require(keyText.isNotBlank()) { "Debian signing public key is not configured" }
         val key = KeyFactory.getInstance("RSA").generatePublic(
             X509EncodedKeySpec(Base64.getDecoder().decode(keyText))
@@ -142,6 +141,10 @@ class DebianEnvironmentProvisioner(
         val manifest = manifestClient.fetch(manifestUrl, signatureUrl, deviceAbi)
         check(deviceAbi == "arm64-v8a") { "Unsupported device ABI: $deviceAbi" }
         check(appData.mkdirs() || appData.isDirectory) { "Cannot create Debian app data directory" }
+        val completionMarker = File(appData, ".hermes-debian-environment")
+        if (completionMarker.exists() || java.nio.file.Files.isSymbolicLink(completionMarker.toPath())) {
+            check(completionMarker.delete()) { "Could not invalidate previous Debian environment marker" }
+        }
 
         val prootBundle = File(appData, "proot-bundle")
         val prootInstaller = RuntimePayloadInstaller(prootBundle)
