@@ -124,7 +124,7 @@ class DebianRootfsInstaller(
         XZCompressorInputStream(BufferedInputStream(FileInputStream(archive)), true).use { xz ->
             TarArchiveInputStream(xz).use { tar ->
                 while (true) {
-                    val entry = tar.nextEntry ?: break
+                    val entry = tar.nextTarEntry ?: break
                     count++
                     require(count <= maxEntries) { "Debian archive contains too many entries" }
                     val target = safeArchivePath(root, entry.name)
