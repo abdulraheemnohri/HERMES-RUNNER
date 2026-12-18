@@ -18,12 +18,9 @@ val debianPublicKeyPem = providers.gradleProperty("HERMES_DEBIAN_PUBLIC_KEY_PEM"
     .orElse(providers.environmentVariable("HERMES_DEBIAN_PUBLIC_KEY_PEM")).getOrElse("")
 val escapedDebianPublicKey = debianPublicKeyPem
     .replace("\\", "\\\\")
-    .replace("\\\"", "\\\\\"")
-    .replace("\\n", "\\\\n")
-val escapedPublicKey = runtimePublicKeyPem
-    .replace("\\", "\\\\")
     .replace("\"", "\\\"")
     .replace("\n", "\\n")
+
 
 android {
     namespace = "com.abdulraheem.hermesrunner"
