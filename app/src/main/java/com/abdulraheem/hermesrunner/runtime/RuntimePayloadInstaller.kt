@@ -7,6 +7,7 @@ import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.nio.file.Files
 import java.util.zip.ZipInputStream
 
 /**
@@ -27,7 +28,8 @@ class RuntimePayloadInstaller(
         val sha256: String,
         val version: String,
         val expectedAbi: String? = null,
-        val expectedUpstreamCommit: String? = null
+        val expectedUpstreamCommit: String? = null,
+        val executablePaths: List<String> = emptyList()
     )
 
     data class Result(
@@ -46,10 +48,14 @@ class RuntimePayloadInstaller(
         check(parent.mkdirs() || parent.isDirectory) { "Cannot create runtime parent" }
         val download = File(parent, ".runtime-${payload.version}.download")
         val staging = File(parent, ".runtime-${payload.version}.staging")
-        val backup = File(parent, ".runtime-${payload.version}.backup")
+        val backup = File(parent, ".${runtimeRoot.name}.backup")
+        if (!runtimeRoot.exists() && backup.exists()) {
+            check(backup.renameTo(runtimeRoot)) { "Could not recover previous runtime installation" }
+        } else if (runtimeRoot.exists()) {
+            deleteRecursively(backup)
+        }
         deleteRecursively(download)
         deleteRecursively(staging)
-        deleteRecursively(backup)
 
         try {
             download(payload.url, download)
@@ -58,6 +64,7 @@ class RuntimePayloadInstaller(
                 "Runtime archive SHA-256 mismatch"
             }
             extractZip(download, staging)
+            markAdditionalExecutables(staging, payload.executablePaths)
             if (payload.expectedAbi != null && payload.expectedUpstreamCommit != null) {
                 val bundleVerifier = RuntimeBundleVerifier()
                 bundleVerifier.prepareExecutablePermissions(staging)
@@ -168,6 +175,24 @@ class RuntimePayloadInstaller(
         }
     }
 
+    private fun markAdditionalExecutables(root: File, paths: List<String>) {
+        val canonicalRoot = root.canonicalFile
+        paths.forEach { relative ->
+            require(relative.isNotBlank() && !relative.startsWith("/") && !relative.contains(92.toChar())) {
+                "Runtime executable path must be relative"
+            }
+            require(relative.split("/").none { it.isBlank() || it == "." || it == ".." }) {
+                "Runtime executable path contains an unsafe segment"
+            }
+            val file = File(root, relative).canonicalFile
+            require(file.toPath().startsWith(canonicalRoot.toPath()) && file.isFile) {
+                "Declared runtime executable is missing or outside bundle: $relative"
+            }
+            check(file.setExecutable(true, true) || file.canExecute()) {
+                "Cannot mark runtime executable: $relative"
+            }
+        }
+    }
     private fun sha256(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
         FileInputStream(file).use { input ->
@@ -182,7 +207,11 @@ class RuntimePayloadInstaller(
     }
 
     private fun deleteRecursively(file: File) {
-        if (file.isDirectory) file.listFiles()?.forEach(::deleteRecursively)
-        if (file.exists()) check(file.delete()) { "Cannot remove temporary runtime data" }
+        if (file.isDirectory && !Files.isSymbolicLink(file.toPath())) {
+            file.listFiles()?.forEach(::deleteRecursively)
+        }
+        if (file.exists() || Files.isSymbolicLink(file.toPath())) {
+            check(file.delete()) { "Cannot remove temporary runtime data" }
+        }
     }
 }

@@ -12,10 +12,17 @@ Termux application.
 ## Implemented
 
 - Kotlin + Jetpack Compose Android application (min SDK 26).
+- Futuristic dark control-center UI with Home, Agent, Files, System and Settings navigation.
+- Device/runtime status cards, signed-runtime provisioning state, task history and diagnostics views.
+- Native Hermes chat and app-private workspace file editor remain connected to the existing controllers.
 - App-private runtime, home, workspace and temporary directories.
 - Device ABI and storage diagnostics.
 - HTTPS runtime ZIP downloader with SHA-256 verification and bounded,
   traversal-safe extraction.
+- Signed Debian 13 (trixie) ARM64 environment manifest and provisioning pipeline.
+- Debian TAR.XZ rootfs installer with archive/hash/expanded-size limits, staged activation, rollback, safe guest-absolute symlink conversion, hard-link validation and path-traversal rejection.
+- PRoot process supervisor with interactive stdin, bounded output capture and cancellation.
+- System-screen Debian diagnostics, signed-environment install gate and interactive terminal UI.
 - Runtime artifact contract for pinned ARM64 releases.
 - Detached RSA/SHA-256 signature verification for release manifests.
 - First-launch Compose installer UI with automatic signed-runtime provisioning when a production release is configured; fails closed otherwise.
@@ -27,12 +34,17 @@ Termux application.
 - Bounded task journal and capability registry.
 - GitHub Actions unit-test and debug-APK build.
 
+## Debian + PRoot status
+
+The Debian/PRoot code path and UI are now implemented, including signed-manifest verification, PRoot ZIP provisioning, Debian TAR.XZ provisioning, rootfs checks and interactive terminal I/O. However, this repository does **not yet publish the signed PRoot ARM64 archive or Debian rootfs release manifest**, and no physical-device PRoot smoke test has been completed. The install button therefore remains disabled unless the build is configured with a signed manifest URL, detached signature URL and trusted RSA public key. The terminal remains locked until the installed artifacts pass readiness checks. This is implementation groundwork, not a claim that Debian currently launches on a device.
+
 ## Runtime availability: not ready yet
 
 The current debug APK is a native host/diagnostics build, **not a working
 Hermes Agent distribution**. This repository does not yet publish the
 Android/Bionic-compatible CPython, native wheels/libraries, and original Hermes
-Agent payload needed for first-launch installation.
+Agent payload needed for first-launch installation. Debian/PRoot provisioning is
+also locked until its separately signed release manifest and artifacts exist.
 
 The upstream Android guide currently warns that its Termux package is broken
 while a fix is in progress. That package targets Termux's fixed prefix and

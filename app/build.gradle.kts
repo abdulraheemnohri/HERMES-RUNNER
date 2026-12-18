@@ -10,10 +10,22 @@ val runtimeSignatureUrl = providers.gradleProperty("HERMES_RUNTIME_SIGNATURE_URL
     .orElse(providers.environmentVariable("HERMES_RUNTIME_SIGNATURE_URL")).getOrElse("")
 val runtimePublicKeyPem = providers.gradleProperty("HERMES_RUNTIME_PUBLIC_KEY_PEM")
     .orElse(providers.environmentVariable("HERMES_RUNTIME_PUBLIC_KEY_PEM")).getOrElse("")
+val debianManifestUrl = providers.gradleProperty("HERMES_DEBIAN_MANIFEST_URL")
+    .orElse(providers.environmentVariable("HERMES_DEBIAN_MANIFEST_URL")).getOrElse("")
+val debianSignatureUrl = providers.gradleProperty("HERMES_DEBIAN_SIGNATURE_URL")
+    .orElse(providers.environmentVariable("HERMES_DEBIAN_SIGNATURE_URL")).getOrElse("")
+val debianPublicKeyPem = providers.gradleProperty("HERMES_DEBIAN_PUBLIC_KEY_PEM")
+    .orElse(providers.environmentVariable("HERMES_DEBIAN_PUBLIC_KEY_PEM")).getOrElse("")
+val escapedDebianPublicKey = debianPublicKeyPem
+    .replace("\\", "\\\\")
+    .replace("\"", "\\\"")
+    .replace("\n", "\\n")
+
 val escapedPublicKey = runtimePublicKeyPem
     .replace("\\", "\\\\")
     .replace("\"", "\\\"")
     .replace("\n", "\\n")
+
 
 android {
     namespace = "com.abdulraheem.hermesrunner"
@@ -28,6 +40,9 @@ android {
         buildConfigField("String", "RUNTIME_MANIFEST_URL", "\"$runtimeManifestUrl\"")
         buildConfigField("String", "RUNTIME_SIGNATURE_URL", "\"$runtimeSignatureUrl\"")
         buildConfigField("String", "RUNTIME_PUBLIC_KEY_PEM", "\"$escapedPublicKey\"")
+        buildConfigField("String", "DEBIAN_MANIFEST_URL", "\"$debianManifestUrl\"")
+        buildConfigField("String", "DEBIAN_SIGNATURE_URL", "\"$debianSignatureUrl\"")
+        buildConfigField("String", "DEBIAN_PUBLIC_KEY_PEM", "\"$escapedDebianPublicKey\"")
     }
     buildFeatures {
         compose = true
@@ -49,6 +64,8 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("com.google.code.gson:gson:2.11.0")
+    implementation("org.apache.commons:commons-compress:1.27.1")
+    implementation("org.tukaani:xz:1.10")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
