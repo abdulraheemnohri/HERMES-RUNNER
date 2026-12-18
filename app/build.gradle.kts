@@ -21,6 +21,11 @@ val escapedDebianPublicKey = debianPublicKeyPem
     .replace("\"", "\\\"")
     .replace("\n", "\\n")
 
+val escapedPublicKey = runtimePublicKeyPem
+    .replace("\\", "\\\\")
+    .replace("\"", "\\\"")
+    .replace("\n", "\\n")
+
 
 android {
     namespace = "com.abdulraheem.hermesrunner"
