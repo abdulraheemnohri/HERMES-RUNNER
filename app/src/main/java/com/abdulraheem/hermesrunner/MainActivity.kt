@@ -382,7 +382,7 @@ private fun DashboardScreen(
         Surface(color = Panel, shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
             Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Android/Bionic runtime track", fontWeight = FontWeight.SemiBold)
-                Text("This repository currently targets a signed Android-compatible runtime bundle. Debian + PRoot is a separate integration milestone and is not yet implemented in this build.",
+                Text("This repository currently targets a signed Android-compatible runtime bundle. Debian + PRoot integration is under validation and requires verified ARM64 runtime artifacts before it can be launched.",
                     color = Muted, style = MaterialTheme.typography.bodySmall)
             }
         }
@@ -497,7 +497,20 @@ private fun WorkspaceScreen(
 }
 
 @Composable
-private fun SystemScreen(report: RuntimeDiagnosticsReport, tasks: List<AgentTask>, onRefresh: () -> Unit, onClearTasks: () -> Unit) {
+private fun SystemScreen(
+    report: RuntimeDiagnosticsReport,
+    tasks: List<AgentTask>,
+    debianStatus: ProotDebianRuntime.Status,
+    terminalOutput: List<String>,
+    terminalInput: String,
+    terminalRunning: Boolean,
+    onTerminalInput: (String) -> Unit,
+    onTerminalStart: () -> Unit,
+    onTerminalSend: () -> Unit,
+    onTerminalStop: () -> Unit,
+    onRefresh: () -> Unit,
+    onClearTasks: () -> Unit
+) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("SYSTEM HEALTH", color = Mint, fontSize = 10.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
         Text("Diagnostics", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
@@ -516,6 +529,81 @@ private fun SystemScreen(report: RuntimeDiagnosticsReport, tasks: List<AgentTask
                 report.checks.forEach { DiagnosticRow(it.name, if (it.passed) "Ready" else "Missing", it.passed) }
             }
         }
+
+        Text("DEBIAN / PROOT", color = Muted, fontSize = 10.sp, letterSpacing = 1.6.sp, fontWeight = FontWeight.Bold)
+        Surface(color = Panel, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
+            Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Debian ARM64 userspace", fontWeight = FontWeight.Bold)
+                        Text(debianStatus.detail, color = Muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                    StatusPill(if (debianStatus.ready) "READY" else "LOCKED", if (debianStatus.ready) Mint else Blue)
+                }
+                DiagnosticRow("PRoot executable", if (debianStatus.prootAvailable) "Detected" else "Missing", debianStatus.prootAvailable)
+                DiagnosticRow("Root filesystem", if (debianStatus.rootfsAvailable) "Detected" else "Missing", debianStatus.rootfsAvailable)
+                DiagnosticRow("Debian release", if (debianStatus.debianReleaseAvailable) "Verified" else "Missing", debianStatus.debianReleaseAvailable)
+                DiagnosticRow("Private home", if (debianStatus.homeWritable) "Writable" else "Unavailable", debianStatus.homeWritable)
+                Text("The terminal is enabled only after a verified ARM64 PRoot executable and Debian rootfs are installed. PRoot emulates root inside the guest; it does not grant Android root access.",
+                    color = Muted, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+
+        Text("INTERACTIVE TERMINAL", color = Muted, fontSize = 10.sp, letterSpacing = 1.6.sp, fontWeight = FontWeight.Bold)
+        Surface(color = Color(0xFF070B12), shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line)) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("debian@hermes:~", Modifier.weight(1f), color = Mint, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                    StatusPill(if (terminalRunning) "RUNNING" else "STOPPED", if (terminalRunning) Mint else Muted)
+                }
+                Column(
+                    Modifier.fillMaxWidth().height(220.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (terminalOutput.isEmpty()) {
+                        Text("Terminal output will appear here.", color = Muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+                    } else {
+                        terminalOutput.takeLast(150).forEach { line ->
+                            Text(line, color = Color(0xFFD7E2F0), fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+                        }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = terminalInput,
+                        onValueChange = onTerminalInput,
+                        modifier = Modifier.weight(1f),
+                        enabled = terminalRunning,
+                        singleLine = true,
+                        placeholder = { Text("Enter Debian command") },
+                        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Mint,
+                            unfocusedBorderColor = Line,
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White
+                        )
+                    )
+                    IconButton(onClick = onTerminalSend, enabled = terminalRunning && terminalInput.isNotBlank()) {
+                        Icon(Icons.Rounded.Send, "Send command", tint = Mint)
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = onTerminalStart,
+                        enabled = debianStatus.ready && !terminalRunning,
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = Ink)
+                    ) { Text("START SHELL") }
+                    OutlinedButton(
+                        onClick = onTerminalStop,
+                        enabled = terminalRunning,
+                        modifier = Modifier.weight(1f)
+                    ) { Text("STOP") }
+                }
+            }
+        }
+
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("TASK HISTORY", Modifier.weight(1f), color = Muted, fontSize = 10.sp, letterSpacing = 1.6.sp, fontWeight = FontWeight.Bold)
             TextButton(onClick = onClearTasks, enabled = tasks.isNotEmpty()) { Text("CLEAR") }
@@ -532,10 +620,6 @@ private fun SystemScreen(report: RuntimeDiagnosticsReport, tasks: List<AgentTask
                     HorizontalDivider(color = Line)
                 }
             }
-        }
-        Surface(color = Panel, shape = RoundedCornerShape(16.dp)) {
-            Text("PRoot / Debian is not part of the currently verified runtime. This screen reports actual detected components and does not infer capability from UI presence.",
-                Modifier.padding(14.dp), color = Muted, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -560,7 +644,7 @@ private fun SettingsScreen(report: RuntimeDiagnosticsReport, configured: Boolean
         SettingsRow(Icons.Rounded.Security, "Security", "App-private storage • Keystore-backed secret vault")
         SettingsRow(Icons.Rounded.Storage, "Data", "Workspaces, conversations and task history stay in app storage")
         SettingsRow(Icons.Rounded.Code, "Runtime target", "ARM64 Android/Bionic bundle")
-        SettingsRow(Icons.Rounded.Terminal, "Debian + PRoot", "Planned integration • not enabled in this build")
+        SettingsRow(Icons.Rounded.Terminal, "Debian + PRoot", "Under validation • requires verified ARM64 artifacts")
         SettingsRow(Icons.Rounded.Info, "Build", "HERMES-RUNNER • development channel")
     }
 }
