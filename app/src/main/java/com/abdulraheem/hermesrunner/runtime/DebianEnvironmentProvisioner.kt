@@ -20,7 +20,8 @@ data class DebianEnvironmentManifest(
     val prootArchiveUrl: String,
     val prootArchiveSha256: String,
     val rootfsArchiveUrl: String,
-    val rootfsArchiveSha256: String
+    val rootfsArchiveSha256: String,
+    val prootExecutablePaths: List<String>? = null
 ) {
     fun validate(deviceAbi: String) {
         require(schemaVersion == 1) { "Unsupported Debian environment manifest schema" }
@@ -40,6 +41,14 @@ data class DebianEnvironmentManifest(
         require(rootfsArchiveSha256.matches(Regex("^[a-fA-F0-9]{64}$"))) {
             "Invalid Debian rootfs SHA-256"
         }
+        val executablePaths = prootExecutablePaths ?: listOf("bin/proot")
+        require("bin/proot" in executablePaths && executablePaths.isNotEmpty()) {
+            "PRoot archive must declare bin/proot as an executable"
+        }
+        require(executablePaths.all { path ->
+            path.isNotBlank() && !path.startsWith("/") && !path.contains(92.toChar()) &&
+                path.split("/").none { it.isBlank() || it == "." || it == ".." }
+        }) { "PRoot executable list contains an unsafe path" }
     }
 }
 
@@ -152,7 +161,8 @@ class DebianEnvironmentProvisioner(
             RuntimePayloadInstaller.Payload(
                 url = manifest.prootArchiveUrl,
                 sha256 = manifest.prootArchiveSha256,
-                version = manifest.version + "-proot"
+                version = manifest.version + "-proot",
+                executablePaths = manifest.prootExecutablePaths ?: listOf("bin/proot")
             )
         )
         val proot = File(prootBundle, "bin/proot").canonicalFile
