@@ -76,7 +76,7 @@ private fun HermesRunnerApp() {
     val context = LocalContext.current
     val runtime = remember(context) { HermesRuntime(context) }
     val debianBase = remember(context) { File(context.noBackupFilesDir, "debian") }
-    val debianRuntime = remember(context) { ProotDebianRuntime(debianBase, File(debianBase, "bin/proot"), File(debianBase, "rootfs")) }
+    val debianRuntime = remember(context) { ProotDebianRuntime(debianBase, File(debianBase, "proot-bundle/bin/proot"), File(debianBase, "rootfs")) }
     val debianTerminal = remember(debianRuntime) { DebianTerminalController(debianRuntime) }
     val workspaceManager = remember(context) { WorkspaceManager(context.filesDir) }
     val workspacePrefs = remember(context) { context.getSharedPreferences("workspace-selection", 0) }
@@ -91,6 +91,8 @@ private fun HermesRunnerApp() {
     val terminalOutput = remember { mutableStateListOf<String>() }
     var terminalInput by remember { mutableStateOf("") }
     var terminalRunning by remember { mutableStateOf(false) }
+    var debianInstalling by remember { mutableStateOf(false) }
+    var debianInstallMessage by remember { mutableStateOf("No signed Debian release configured") }
     var installing by remember { mutableStateOf(false) }
     var installMessage by remember { mutableStateOf("Runtime is not installed") }
     var workspaces by remember { mutableStateOf(workspaceManager.list()) }
@@ -108,6 +110,9 @@ private fun HermesRunnerApp() {
     val configured = BuildConfig.RUNTIME_MANIFEST_URL.isNotBlank() &&
         BuildConfig.RUNTIME_SIGNATURE_URL.isNotBlank() &&
         BuildConfig.RUNTIME_PUBLIC_KEY_PEM.isNotBlank()
+    val debianConfigured = BuildConfig.DEBIAN_MANIFEST_URL.isNotBlank() &&
+        BuildConfig.DEBIAN_SIGNATURE_URL.isNotBlank() &&
+        BuildConfig.RUNTIME_PUBLIC_KEY_PEM.isNotBlank()
 
     DisposableEffect(controller) { onDispose { controller.close() } }
     DisposableEffect(debianTerminal) { onDispose { debianTerminal.close() } }
@@ -124,6 +129,19 @@ private fun HermesRunnerApp() {
     }
 
     fun refreshDiagnostics() { report = RuntimeDiagnostics(context).inspect(); debianStatus = debianRuntime.inspect() }
+    fun installDebianRuntime() {
+        if (!debianConfigured || debianInstalling) return
+        debianInstalling = true
+        debianInstallMessage = "Downloading and verifying signed PRoot + Debian ARM64 artifacts…"
+        scope.launch {
+            debianInstallMessage = withContext(Dispatchers.IO) {
+                installConfiguredDebianEnvironment(debianBase)
+            }
+            debianStatus = debianRuntime.inspect()
+            debianInstalling = false
+        }
+    }
+
     fun installRuntime() {
         if (!configured || installing) return
         installing = true
@@ -279,6 +297,10 @@ private fun HermesRunnerApp() {
                     report = report,
                     tasks = tasks,
                     debianStatus = debianStatus,
+                    debianConfigured = debianConfigured,
+                    debianInstalling = debianInstalling,
+                    debianInstallMessage = debianInstallMessage,
+                    onDebianInstall = ::installDebianRuntime,
                     terminalOutput = terminalOutput,
                     terminalInput = terminalInput,
                     terminalRunning = terminalRunning,
@@ -501,6 +523,10 @@ private fun SystemScreen(
     report: RuntimeDiagnosticsReport,
     tasks: List<AgentTask>,
     debianStatus: ProotDebianRuntime.Status,
+    debianConfigured: Boolean,
+    debianInstalling: Boolean,
+    debianInstallMessage: String,
+    onDebianInstall: () -> Unit,
     terminalOutput: List<String>,
     terminalInput: String,
     terminalRunning: Boolean,
@@ -544,6 +570,16 @@ private fun SystemScreen(
                 DiagnosticRow("Root filesystem", if (debianStatus.rootfsAvailable) "Detected" else "Missing", debianStatus.rootfsAvailable)
                 DiagnosticRow("Debian release", if (debianStatus.debianReleaseAvailable) "Verified" else "Missing", debianStatus.debianReleaseAvailable)
                 DiagnosticRow("Private home", if (debianStatus.homeWritable) "Writable" else "Unavailable", debianStatus.homeWritable)
+                Text(debianInstallMessage, color = Muted, style = MaterialTheme.typography.bodySmall)
+                if (debianInstalling) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Mint, trackColor = PanelRaised)
+                Button(
+                    onClick = onDebianInstall,
+                    enabled = debianConfigured && !debianInstalling,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = Ink)
+                ) { Text(if (debianStatus.ready) "REINSTALL DEBIAN ENVIRONMENT" else "INSTALL DEBIAN + PROOT") }
+                if (!debianConfigured) Text("Provisioning is locked until a signed Debian manifest, detached signature and trusted public key are configured in the build.",
+                    color = Color(0xFFFFC477), style = MaterialTheme.typography.bodySmall)
                 Text("The terminal is enabled only after a verified ARM64 PRoot executable and Debian rootfs are installed. PRoot emulates root inside the guest; it does not grant Android root access.",
                     color = Muted, style = MaterialTheme.typography.bodySmall)
             }
@@ -708,6 +744,20 @@ private fun SettingsRow(icon: androidx.compose.ui.graphics.vector.ImageVector, t
 private fun formatBytes(bytes: Long): String {
     val gb = bytes / (1024.0 * 1024.0 * 1024.0)
     return if (gb >= 1) "%.2f GB".format(gb) else "%.0f MB".format(bytes / (1024.0 * 1024.0))
+}
+
+private fun installConfiguredDebianEnvironment(appData: File): String = runCatching {
+    val provisioner = DebianEnvironmentProvisioner(
+        SignedDebianEnvironmentManifestClient(
+            DebianEnvironmentManifestVerifier(BuildConfig.RUNTIME_PUBLIC_KEY_PEM)
+        ),
+        appData,
+        android.os.Build.SUPPORTED_ABIS.firstOrNull().orEmpty()
+    )
+    val result = provisioner.install(BuildConfig.DEBIAN_MANIFEST_URL, BuildConfig.DEBIAN_SIGNATURE_URL)
+    "Installed Debian ${result.version} • ${formatBytes(result.rootfsExpandedBytes)} expanded"
+}.getOrElse { error ->
+    "Installation blocked: ${error.message ?: error.javaClass.simpleName}"
 }
 
 private fun installConfiguredRuntime(runtime: HermesRuntime): RuntimeInstallCoordinator.Result {
