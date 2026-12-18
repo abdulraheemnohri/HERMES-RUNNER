@@ -41,6 +41,7 @@ class ProotDebianRuntimeTest {
             resolve("etc/os-release").writeText("ID=debian\n")
             resolve(".hermes-debian-rootfs").writeText("sha256=test\n")
         }
+        File(base, ".hermes-debian-environment").writeText("version=test\\n")
         val runtime = ProotDebianRuntime(base, proot, rootfs)
         val plan = runtime.createShellPlan(listOf("/bin/echo", "hello; touch /tmp/pwned"))
         assertEquals(proot, plan.executable)
