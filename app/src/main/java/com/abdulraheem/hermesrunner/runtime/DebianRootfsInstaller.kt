@@ -216,7 +216,7 @@ class DebianRootfsInstaller(
         require(!Files.exists(link, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
             "Duplicate TAR symlink path"
         }
-        val relativeTarget = link.parent.relativize(resolved).let { if (it.toString().isEmpty()) Path.of(".") else it }
+        val relativeTarget = link.parent.relativize(resolved).let { if (it.toString().isEmpty()) java.nio.file.Paths.get(".") else it }
         Files.createSymbolicLink(link, relativeTarget)
     }
 
